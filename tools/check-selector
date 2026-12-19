@@ -29,4 +29,9 @@ with tempfile.TemporaryDirectory() as directory:
     # never a thumbnail of its wallpaper.
     for preview in sorted((ROOT / "themes").glob("*/preview.*")):
         assert preview.name == "preview.png", preview
+    # An exported copy still gets its thumbnail from Omarchy's switcher.
+    target = home / "export"
+    subprocess.run([cli, "package", ROOT / "themes/liquid-glass", target, "--shader", "zen-pond", "--gallery"],
+                   check=True, env=env, stdout=subprocess.DEVNULL)
+    assert (target / "preview.jpg").stat().st_size > 0
 print("Omarchy retained the chosen wallpaper across shader changes")
