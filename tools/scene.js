@@ -1,7 +1,6 @@
 // What the engine gives a film, worked out from a scene: the one model of it
-// outside plugin/main.cpp, which it follows. The playground runs it in the
-// browser, and tools/preview.py runs it through quickjs, so neither keeps a
-// copy. A plain script (not a module) for both: it defines Scene.
+// outside plugin/main.cpp, which it follows. tools/preview.py runs it through
+// quickjs. A plain script (not a module): it defines Scene.
 //
 // A scene: { time, size: [w, h] in logical px, reserved: [top, right, bottom,
 // left], roundingPower (the windows' corner curve, 2 without one), windows: [{ rect: [x, y, w, h], alpha, rounding, lift, depth,

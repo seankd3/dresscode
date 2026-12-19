@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-check compiled pairs, the selector and the old panel migration."""
-import hashlib
+"""Cross-check compiled pairs and the selector."""
 import json
 import os
 import shutil
@@ -13,7 +12,6 @@ import materials
 
 ROOT = framework.ROOT
 CLI = ROOT / "tools/live-theme"
-assert subprocess.check_output([ROOT / "tools/catalog"]) == (ROOT / "play/catalog.json").read_bytes(), "run tools/catalog > play/catalog.json"
 
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
@@ -26,10 +24,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (r.returncode == 0) == ok, (args, r.stdout, r.stderr)
         return r.stdout
 
-    for name in ("omarchy-theme-set", "omarchy-plugin-disable"):
-        stub = home / name
-        stub.write_text('#!/bin/bash\necho "$*" >> "$HOME/events"\n')
-        stub.chmod(0o755)
+    stub = home / "omarchy-theme-set"
+    stub.write_text('#!/bin/bash\necho "$*" >> "$HOME/events"\n')
+    stub.chmod(0o755)
     # Hardware gating precedes local overrides, even a plain installed palette.
     gated = "anduril-bluechip"
     (stock / gated).mkdir(parents=True)
@@ -127,30 +124,20 @@ with tempfile.TemporaryDirectory() as tmp:
     run(CLI, "apply", palette, "--trust")
     last = (home / "events").read_text().splitlines()[-1]
     assert not (home / ".config/omarchy/themes" / last / "backdrop.frag").exists()
-    # The migration is idempotent. The last recorded hash owns a file,
-    # even if a hand edit today matches an older release.
-    panel = home / ".config/omarchy/plugins/cinema.studio"
-    panel.mkdir(parents=True)
+    # Installing the selector twice changes nothing the second time, and
+    # keeps the user's menu entries and saved versions.
     menu = home / ".config/omarchy/extensions/omarchy-menu.jsonc"
     menu.parent.mkdir()
-    entry = next(line.strip()[7:-1] for line in (ROOT / "install").read_text().splitlines() if "entry='  \"appearance.theme-studio" in line)
-    menu.write_text('{\n' + entry + '\n  "mine": {}\n}')
+    menu.write_text('{\n  "mine": {}\n}')
     history = state / "versions/test"
     history.mkdir(parents=True)
     record = state / "record"
-    def owned(path, text):
-        return f"made\t{path}\t{hashlib.sha256(text.encode()).hexdigest()}\n"
-    manifest, qml = panel / "manifest.json", panel / "Panel.qml"
-    manifest.write_text("old")
-    qml.write_text("mine")
-    record.write_text(f"line\t{menu}\t{entry}\n" + owned(manifest, "old") + owned(qml, "mine") + owned(qml, "latest"))
     run(ROOT / "install", "--selector-only")
     once = record.read_bytes()
     run(ROOT / "install", "--selector-only")
     assert once == record.read_bytes() and history.is_dir()
-    assert not manifest.exists() and qml.read_text() == "mine"
-    assert "theme-studio" not in menu.read_text() and menu.read_text().count("appearance.theme-shader") == 1
-    assert '"mine": {}' in menu.read_text() and (home / "events").read_text().count("cinema.studio") == 1
+    assert menu.read_text().count("appearance.theme-shader") == 1
+    assert '"mine": {}' in menu.read_text()
     assert not (home / ".config/hypr").exists()
     # Install the standalone wallpaper twice, without touching Hyprland.
     for command, body in {

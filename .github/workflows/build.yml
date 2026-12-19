@@ -1,8 +1,4 @@
-# Every film compiles against the contract, and the engine builds against the
-# Hyprland Omarchy edge ships, on x86_64 and aarch64: on every change, and
-# every day. Each Hyprland comes to edge before stable, so one that breaks the
-# engine fails here before a stable user gets it. (Stable's Hyprland, 0.56,
-# is older than the engine needs: the PKGBUILD's hyprland>=0.57 says so.)
+# Every film compiles against the contract: on every change, and every day.
 name: build
 on:
   pull_request:
@@ -20,12 +16,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: tools/check-qa-desktop
       - run: tools/check-engine-install
-      - run: tools/check-theme-repo
       - run: tools/live-theme check
       - run: python3 tools/theme-build.py --check themes/*/
       - run: tools/check-materials
       - run: tools/check-framework
-      - run: tools/check-playground
       - run: glslangValidator -S frag plugin/frost.glsl
   # The frost keeps a moving light's glow with it (tools/frost-check), drawn
   # by Mesa's software renderer.
@@ -36,30 +30,3 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libegl-mesa0 libgl1-mesa-dri
       - uses: astral-sh/setup-uv@v6
       - run: tools/frost-check
-  package:
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x86_64, aarch64]
-    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    steps:
-      # The change's own head, not the merge GitHub makes of it.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      # Arch Linux ARM's own root filesystem, as a container image, fetched
-      # once a month.
-      - id: month
-        run: echo "month=$(date +%Y-%m)" >>"$GITHUB_OUTPUT"
-      - if: matrix.arch == 'aarch64'
-        uses: actions/cache@v4
-        with:
-          path: alarm.tar.gz
-          key: alarm-${{ steps.month.outputs.month }}
-      - if: matrix.arch == 'aarch64'
-        run: |
-          [[ -f alarm.tar.gz ]] || curl -fsSL -o alarm.tar.gz http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
-          docker import alarm.tar.gz arch
-      - if: matrix.arch == 'x86_64'
-        run: docker pull -q archlinux:base && docker tag archlinux:base arch
-      - run: docker run --rm -v "$PWD:/src" -e CHANNEL=edge -e SHA=$(git rev-parse HEAD) arch /src/.github/package

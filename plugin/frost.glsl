@@ -1,8 +1,8 @@
 #version 300 es
-// One step of the frost the glass reads (main.cpp, frost(); play/scene.js,
+// One step of the frost the glass reads (main.cpp, frost(); tools/scene.js,
 // frost()): `source` read into a target `resolution` pixels in size by one of
 // four kernels. The frost is the world under a Gaussian as wide as
-// Hyprland's blur of the film's `frost` (play/scene.js, frostWidth()): the
+// Hyprland's blur of the film's `frost` (tools/scene.js, frostWidth()): the
 // world halved down to a level as coarse as that allows,
 // a Gaussian there for the rest, and doubled back up. Each step spreads the
 // light by a known amount and the amounts add (as variances), so the plan

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Unified developer CLI for Omarchy Live Themes: scaffold, build, verify,
-# audit third-party apps, preview, and publish live themes.
+# audit third-party apps and preview live themes.
 #
 #   tools/live-theme new <slug-or-dir> [--light|--dark]
 #   tools/live-theme build [theme-dir...]
@@ -14,7 +14,6 @@
 #   tools/live-theme package THEME OUT [--shader NAME] [--mode live|static|video]
 #   tools/live-theme apply THEME [--shader NAME] --trust
 #   tools/live-theme help-framework
-#   tools/live-theme publish <slug> <out-dir>
 #   tools/live-theme icons [build|list-gaps] [icon-sets.py options]
 set -euo pipefail
 
@@ -225,8 +224,6 @@ case "$cmd" in
     exec "$here/tools/osd-preview" "$@" ;;
   help-framework)
     exec python3 "$here/tools/compose.py" --help ;;
-  publish)
-    exec "$here/tools/theme-repo" "$@" ;;
   icons)
     action=${1:-build}
     shift || true

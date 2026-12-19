@@ -23,7 +23,7 @@ struct SFrostPlan {
 };
 
 // How wide Hyprland's blur of `size` and `passes` spreads a point: a
-// Gaussian's sigma in the screen's pixels (play/scene.js's frostWidth()).
+// Gaussian's sigma in the screen's pixels (tools/scene.js's frostWidth()).
 inline double frostWidth(int64_t size, int64_t passes) {
     return passes > 0 ? std::exp2(double(std::min<int64_t>(passes, 8))) * (0.66 * std::max<int64_t>(size, 0) + 0.2) : 0;
 }
@@ -37,7 +37,7 @@ inline int frostLevel() {
     return std::clamp(int(std::floor(std::log2(std::max(frostWidth(*SIZE, *PASSES) / 2, 1.0)))), 1, 2);
 }
 
-// The frosts for `sigma` screen pixels over `pixels`, matching play/scene.js's
+// The frosts for `sigma` screen pixels over `pixels`, matching tools/scene.js's
 // frost(): each tier halves the world while variance allows, runs a separable
 // Gaussian for the remainder, doubles back, and when `preUpsample` is active
 // (read >= 2) runs one cubic B-spline upsample (kernel 3) into READ/DEEP.

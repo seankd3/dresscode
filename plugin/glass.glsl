@@ -1,5 +1,5 @@
 // The glass, in Hyprland's window shader after dither.glsl (main.cpp,
-// glassShaderSource(); tools/preview.py; play/play.js). Its theme comes from
+// glassShaderSource(); tools/preview.py). Its theme comes from
 // one of two places. The live glass defines CINEMA_THEME_UBO and reads the
 // CinemaTheme block main.cpp fills (SThemeBlock, uploadTheme()), so one
 // compiled shader serves every film and a theme switch rewrites a few

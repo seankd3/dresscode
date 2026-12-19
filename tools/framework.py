@@ -215,17 +215,3 @@ def stage(theme, shader, out, wallpaper=None):
     mixed = shader not in ("off", "original") and path.parent != ROOT / "lenses"
     (out / "backdrop.frag").write_text(compile_shader(path, mixed))
 
-
-if __name__ == "__main__":
-    # Called on a disposable git archive by theme-repo, never in the source.
-    import sys
-    folder = Path(sys.argv[1])
-    validate_inputs(folder)
-    path = folder / "backdrop.frag"
-    if path.is_file() and modular(folder):
-        path.write_text(compile_shader(path))
-        for name in ("frame.frag", "surface.frag"):
-            (folder / name).unlink(missing_ok=True)
-        for name in ("passes", "assets"):
-            if (folder / name).is_dir():
-                shutil.rmtree(folder / name)

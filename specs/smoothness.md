@@ -40,7 +40,7 @@ Hyprland only composites.
   of the one level of Hyprland's blur texture the glass reads (a quarter of
   the screen; half for a frost under 6 px), Tron's grid taking the mean over
   each pixel's width (contract.glsl's `spread`) or it floods the frost. Then
-  plugin/frost.glsl, by a plan as data (play/scene.js's frost(), main.cpp's
+  plugin/frost.glsl, by a plan as data (tools/scene.js's frost(), main.cpp's
   frostPlan()): 13-tap halvings while the frost has room, a separable
   Gaussian for the rest, and tent doublings back into that level. Each step
   spreads light by a known variance and they add, so the frost is as wide

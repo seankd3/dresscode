@@ -119,7 +119,7 @@ def scene(ctx, theme, *args, **kwargs):
 
 def plan(theme):
     """The frost's plan at the screen's size, as main.cpp's frost() works it
-    out (play/scene.js), for Hyprland's blur as film.lua sets it: the film's
+    out (tools/scene.js), for Hyprland's blur as film.lua sets it: the film's
     frost as its size, with 2 passes."""
     return model("frost", setting(theme, "frost", 3), 2, PIXELS)
 
