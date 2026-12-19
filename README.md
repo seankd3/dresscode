@@ -4,6 +4,9 @@ A designer writes one page of rules, and the whole computer becomes that
 design. That means every window, bar, menu, app and web page, without anyone
 asking the app makers.
 
+The name says who is in charge: the person at the computer sets the dress
+code, and every app dresses to it.
+
 Today it is a live-theming toolkit for [Omarchy](https://omarchy.org),
 fourteen showcase themes, and live material upgrades for 24 stock Omarchy
 themes whose background is alive and drawn around your windows, in the same
