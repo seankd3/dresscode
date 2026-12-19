@@ -1,4 +1,8 @@
-# Omarchy Live Themes
+# Dresscode
+
+A designer writes one page of rules, and the whole computer becomes that
+design. That means every window, bar, menu, app and web page, without anyone
+asking the app makers.
 
 This project exists for two things:
 

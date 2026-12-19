@@ -1,4 +1,4 @@
-# Omarchy Live Themes: spec
+# Dresscode: spec
 
 A live theme draws its world around open windows in the same frame as
 the windows. [The catalog](themes/families.toml) groups the showcase themes
