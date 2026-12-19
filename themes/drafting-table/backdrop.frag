@@ -7,7 +7,7 @@
 // in the break, and a chain centre line runs down every gap between two
 // panes. A dragged pane leaves a dashed ghost and a vermilion leader;
 // opening, closing, landing and focus answer in indigo and vermilion ink.
-// The title block in the lower right letters the agents' latest text beside
+// The title block in the lower right letters this shader's own text beside
 // a vernier that reads your voice, and fades away whenever a pane comes near
 // it. Under glass the sheet stays quiet: paper and grid only.
 
@@ -225,7 +225,7 @@ vec4 backdrop(vec2 px) {
     }
 
     // The title block: a double rule, the vernier reading your voice, and
-    // two lines of the agents' latest text.
+    // two lines of this shader's own text.
     if (atTb) {
         float show = smoothstep(10.0, 44.0, clear);
         float edge = max(tq.x, tq.y);

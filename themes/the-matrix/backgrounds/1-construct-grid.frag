@@ -3,7 +3,7 @@
 // of emerald phosphor running to the horizon, a scan sweeping slowly towards
 // you across it, and far off, beyond the plane, sparse columns of code
 // falling into the dark. Low on the left the operator's console types the
-// text the agents write (or this very shader), a cursor blinking at its end.
+// text of this very shader, a cursor blinking at its end.
 // The plane answers the desktop: a landing sends a ring of light across its
 // lines, a dragged window leaves a wake on them, an opened or focused window
 // lights the lines round it, and the scan brightens as you speak. Behind the

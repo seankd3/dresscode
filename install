@@ -424,6 +424,17 @@ EOF
   fi
 fi
 
+# Two services earlier installs wrote and nothing runs any more: the
+# plugin-free wallpaper and the agents' text feed. Each is stopped and goes
+# while it is as the install wrote it.
+for unit in ~/.config/systemd/user/omarchy-cinema-{wallpaper,agents}.service; do
+  if ours "$unit"; then
+    systemctl --user disable --now "${unit##*/}" >/dev/null 2>&1 || true
+    rm "$unit"
+  fi
+done
+if ours ~/.local/share/omarchy-cinema/tools/wallpaper; then rm ~/.local/share/omarchy-cinema/tools/wallpaper; fi
+
 # A Hyprland update rebuilds this checkout's engine (plugin/rebuild): a path
 # unit watches the version file the Makefile names the headers by, and its
 # service builds at idle priority and says to log in again. The package's

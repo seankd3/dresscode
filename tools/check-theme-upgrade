@@ -46,7 +46,14 @@ for phase in install update; do
     printf '[osd]\nplugin_path = ""\n' >"$voice"
     original=$(voxtype --config "$voice" config get osd.style)
   fi
+  if [[ $phase == update ]]; then
+    # A service an earlier install wrote and nothing runs any more goes.
+    old=~/.config/systemd/user/omarchy-cinema-agents.service
+    echo old >"$old"
+    printf 'made\t%s\t%s\n' "$old" "$(sha256sum <"$old" | cut -c 1-64)" >>~/.local/state/omarchy-cinema/record
+  fi
   ./install
+  [[ ! -e ~/.config/systemd/user/omarchy-cinema-agents.service ]]
   preserved
   [[ -L $themes/wii ]]
   if [[ $phase == install ]]; then

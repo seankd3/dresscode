@@ -101,8 +101,8 @@ def scene(ctx, theme, film, image, logical, pixels, bar, t, windows, focused, ve
         program["Windows"].binding = 0
     textures = []
 
-    # A theme's lettering, and the text it writes with no agent's text turned
-    # on: its own film's source, as the plugin cuts it (theme.hpp, loadShader()).
+    # A theme's lettering, and the text it writes: its own film's source, as
+    # the plugin cuts it (theme.hpp, loadShader()).
     glyphs_png = theme / "glyphs.png"
     count = 0
     if glyphs_png.exists():
