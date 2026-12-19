@@ -6,7 +6,7 @@
 moving, shows through it as a glow that moves with it. The frost once moved a
 glow up to 1.9 px from its light and pulsed it 32% as the light crossed its
 texels, which read as low resolution and lag. This makes both frosts as the
-plugin does (plugin/frost.glsl, by play/scene.js's plan), and reads each as
+plugin does (plugin/frost.glsl, by tools/scene.js's plan), and reads each as
 the glass does (plugin/glass.glsl), from a small light swept
 across the world in quarter pixels, and fails when, for any of Hyprland's
 blur sizes 1 to 8 (film.lua's frost), a glow leaves its light by more than
@@ -37,7 +37,7 @@ if not os.environ.get("CI"):
 
 PIXELS = (1024, 256)  # a strip of screen, which every plan works on
 JS = quickjs.Context()
-JS.eval((ROOT / "play/scene.js").read_text() + "\nfunction call(n, a) { return JSON.stringify(Scene[n](...JSON.parse(a))); }")
+JS.eval((ROOT / "tools/scene.js").read_text() + "\nfunction call(n, a) { return JSON.stringify(Scene[n](...JSON.parse(a))); }")
 model = lambda name, *args: json.loads(JS.get("call")(name, json.dumps(args)))
 
 VERTEX = """#version 330 core

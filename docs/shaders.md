@@ -82,6 +82,4 @@ filename to restrict the base to one image. Use only trusted shader sources.
   needed. No build, preview or benchmark can activate a theme.
 
 For a modular theme, install the packaged folder. The bulk installer skips
-raw modular sources. `publish` flattens them in its disposable archive.
-Run `tools/catalog > play/catalog.json` when changing the bundled collection.
-The browser reads the static index and can load flat third-party themes.
+raw modular sources.

@@ -20,5 +20,4 @@ themes/*/chromium.theme
 themes/*/helix.toml
 themes/*/claude.json
 tools/build/
-adapters/qt/build/
 __pycache__/

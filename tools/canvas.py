@@ -27,10 +27,10 @@ DITHER = (ROOT / "plugin/dither.glsl").read_text()
 BACKDROP_MAIN = DITHER + (ROOT / "plugin/main-backdrop.glsl").read_text()
 FIELD_MAIN = (ROOT / "plugin/main-field.glsl").read_text()
 FRAME_MAIN = (ROOT / "plugin/main-frame.glsl").read_text()
-# The scene model is play/scene.js, which the playground runs too: what the
+# The scene model is tools/scene.js: what the
 # engine gives a film, worked out from a scene. Called with JSON both ways.
 JS = quickjs.Context()
-JS.eval((ROOT / "play/scene.js").read_text() + """
+JS.eval((ROOT / "tools/scene.js").read_text() + """
 function given(scene, colors) {
   const g = Scene.uniforms(JSON.parse(scene), Scene.reach(colors));
   return JSON.stringify(g, (k, v) => ArrayBuffer.isView(v) ? Array.from(v) : v);

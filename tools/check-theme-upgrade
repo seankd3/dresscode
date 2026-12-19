@@ -6,8 +6,12 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 repo=omarchy-optical-prism-theme
-GIT_AUTHOR_NAME=Test GIT_COMMITTER_NAME=Test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_EMAIL=test@example.invalid \
-  tools/live-theme publish optical-prism "$tmp/$repo"
+# The theme as its own repo, the way `omarchy theme install <url>` clones one.
+mkdir "$tmp/$repo"
+git archive HEAD:themes/optical-prism | tar -x -C "$tmp/$repo"
+git -C "$tmp/$repo" init -q -b main
+git -C "$tmp/$repo" add -A
+git -C "$tmp/$repo" -c user.name=Test -c user.email=test@example.invalid -c commit.gpgsign=false commit -q -m "Optical Prism"
 
 # Give the installer a writable copy of the checkout and an empty home.
 bwrap --die-with-parent --unshare-all --ro-bind /usr /usr --ro-bind /etc /etc \
@@ -66,9 +70,6 @@ cmp /tmp/disabled.lua "$config"
 # Restore the active line before checking removal of the original install.
 sed -i 's/^  -- dofile(/dofile(/' "$config"
 state=~/.local/state/omarchy-cinema
-mkdir -p "$state/versions"
-echo '{"files":{}}' >"$state/versions/optical-prism.jsonl"
-cp "$state/versions/optical-prism.jsonl" /tmp/history
 if [[ -f $voice ]]; then
   # An unreadable setting is not a user edit. Retry from a session whose
   # configuration directory points at a different profile.
@@ -85,6 +86,7 @@ if [[ -f $voice ]]; then
   [[ ! -e $state/record ]]
   # Older records had no profile path. A failed retry must not invent one.
   cp /tmp/installed.toml "$voice"
+  mkdir -p "$state"
   printf 'setting\tosd.style\t\t~/.local/state/omarchy/current/theme\n' >"$state/record"
   XDG_CONFIG_HOME=~/missing ./install --uninstall
   ./install --uninstall
@@ -93,7 +95,6 @@ else
   ./install --uninstall
 fi
 preserved
-cmp /tmp/history "$state/versions/optical-prism.jsonl"
 [[ ! -e $state/record ]]
 [[ ! -L $themes/wii ]]
 if [[ -d ~/.local/share/omarchy-cinema ]]; then

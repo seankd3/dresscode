@@ -1,7 +1,6 @@
 // What the engine gives a film, worked out from a scene: the one model of it
-// outside plugin/main.cpp, which it follows. The playground runs it in the
-// browser, and tools/preview.py runs it through quickjs, so neither keeps a
-// copy. A plain script (not a module) for both: it defines Scene.
+// outside plugin/main.cpp, which it follows. tools/preview.py runs it through
+// quickjs. A plain script (not a module): it defines Scene.
 //
 // A scene: { time, size: [w, h] in logical px, reserved: [top, right, bottom,
 // left], roundingPower (the windows' corner curve, 2 without one), windows: [{ rect: [x, y, w, h], alpha, rounding, lift, depth,
@@ -119,38 +118,6 @@ var Scene = (function () {
     return { texels, tiles };
   }
 
-  // The native engine samples the pointer once per frame in logical pixels.
-  // Keep this optional so offline renders and saved wallpapers have no pointer.
-  function trackPointer(canvas) {
-    let position = null, last = null, stamp = 0, vx = 0, vy = 0;
-    const move = e => {
-      const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      if (x >= 0 && x < r.width && y >= 0 && y < r.height) position = [x, y];
-      else clear();
-    };
-    const clear = () => {
-      position = last = null;
-      vx = vy = 0;
-    };
-    for (const event of ["pointerdown", "pointermove"]) canvas.addEventListener(event, move);
-    for (const event of ["pointerleave", "pointercancel"]) canvas.addEventListener(event, clear);
-    window.addEventListener("blur", clear);
-    return t => {
-      if (!position) return;
-      const dt = t - stamp;
-      if (last && dt > 0 && dt <= 0.25) {
-        const k = 1 - Math.exp(-dt / 0.08);
-        vx += ((position[0] - last[0]) / dt - vx) * k;
-        vy += ((position[1] - last[1]) / dt - vy) * k;
-        if (position === last && Math.hypot(vx, vy) < 1) vx = vy = 0;
-      } else vx = vy = 0;
-      last = position;
-      stamp = t;
-      return [...position, vx, vy];
-    };
-  }
-
   // Every uniform a film reads but the textures and spread, by its name in
   // contract.glsl, and the Windows block.
   function uniforms(scene, far) {
@@ -254,5 +221,5 @@ var Scene = (function () {
     return source.replace(/[^!-~]+/g, " ").trim().slice(-RING);
   }
 
-  return { OPEN, CLOSE, LAND, FOCUS, palette, shades, setting, reach, isNarrow, layout, storyboard, flare, trackPointer, uniforms, frostWidth, frost, words };
+  return { OPEN, CLOSE, LAND, FOCUS, palette, shades, setting, reach, isNarrow, layout, storyboard, flare, uniforms, frostWidth, frost, words };
 })();

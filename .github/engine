@@ -1,0 +1,21 @@
+#!/bin/bash
+# The engine compiled in a clean Arch set up with Omarchy's own pacman.conf
+# and mirrorlist for $CHANNEL, so its Hyprland and the packages around it are
+# the ones that channel's users get.
+#
+#   docker run -v <workspace>:/src -e CHANNEL=edge archlinux:base /src/.github/engine
+set -euxo pipefail
+
+omarchy=https://raw.githubusercontent.com/omacom/omarchy/HEAD/default/pacman
+curl -fsSL -o /etc/pacman.conf "$omarchy/pacman-$CHANNEL.conf"
+curl -fsSL -o /etc/pacman.d/mirrorlist "$omarchy/mirrorlist-$CHANNEL"
+# pacman's own sandbox cannot start inside a container, and Omarchy's key
+# comes with its repo rather than ahead of it.
+sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+sed -i '/^\[omarchy\]/a SigLevel = Optional TrustAll' /etc/pacman.conf
+pacman-key --init
+pacman-key --populate archlinux
+pacman -Syu --noconfirm --needed base-devel glib2 hyprland hyprgraphics cairo libdrm libinput pixman wayland libxkbcommon
+
+make -C /src/plugin BUILD=/tmp/engine
+echo "built against $(pacman -Q hyprland), Omarchy $CHANNEL"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# A new Omarchy user's first run, from empty (RELEASE.md, "Release gate"), in
+# A new Omarchy user's first run, from empty in
 # a desktop that is never on screen (tools/hidden-desktop --fresh: a first
 # login done, as for a user who installs later): the install, a login whose own config loads the engine with no config errors, a
 # film applied in the session and moving on the screen, Omarchy's first theme again, an

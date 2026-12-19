@@ -86,40 +86,7 @@ take_line() {
   fi
   rewrite "$1" "$c"
 }
-# Retire the old editor only where this installer put it. Relinquish the
-# records too, so a later uninstall cannot remove a replacement or an edit
-# which happens to match an earlier release. Leave saved versions alone.
-retire_studio() {
-  [[ -f $state/record ]] || return 0
-  local panel=~/.config/omarchy/plugins/cinema.studio share=~/.local/share/omarchy-cinema
-  local entry menu keep row kind path was
-  entry='  "appearance.theme-studio": {"icon":"󰏘","label":"Theme Studio","aliases":["studio","theme-studio","editor"],"description":"Material, light, lens and palette, live over the desktop","action":"omarchy-shell shell summon cinema.studio"},'
-  menu=$(realpath -m ~/.config/omarchy/extensions/omarchy-menu.jsonc)
-  if [[ ! -L $panel && ! -L $panel/manifest.json ]] && ours "$panel/manifest.json"; then
-    timeout 5 omarchy-plugin-disable cinema.studio >/dev/null 2>&1 || true
-  fi
-  keep=$(mktemp "$state/record.XXXXXX")
-  while IFS= read -r row; do
-    IFS=$'\t' read -r kind path was <<<"$row"
-    if [[ $kind == line && $path == "$menu" && $was == "$entry" ]]; then
-      if [[ -f $path ]] && grep -qxF "$entry" "$path"; then take_line "$path" "$entry"; fi
-    elif [[ $kind == made && ( $path == "$panel" || $path == "$panel/"* || $path == "$share/studio-root" || $path == "$share/tools/studio-ctl" ) ]]; then
-      [[ ! -L $path && $(realpath -m "$path") == "$path" ]] || continue
-      if [[ $was == dir ]]; then
-        rmdir "$path" 2>/dev/null || true
-      elif ours "$path"; then
-        rm -- "$path"
-      fi
-    else
-      printf '%s\n' "$row" >>"$keep"
-    fi
-  done < <(tac "$state/record")
-  tac "$keep" >"$keep.ordered"
-  mv "$keep.ordered" "$state/record"
-  rm "$keep"
-}
 install_selector() {
-  retire_studio
   [[ -z $remove ]] || return 0
   local launcher=~/.local/share/omarchy-cinema/tools/select menu=~/.config/omarchy/extensions/omarchy-menu.jsonc entry
   printf '#!/bin/bash\nexec %q select\n' "$here/tools/live-theme" | made "$launcher" 755
@@ -172,7 +139,7 @@ fi
 
 hypr=~/.config/hypr/hyprland.lua
 # The engine this session loads, one of two: the package's once it is
-# installed (RELEASE.md, "Packaging"), which this install leaves alone, or
+# installed, which this install leaves alone, or
 # else this checkout's, built and installed here. The Hyprland config runs
 # its film.lua just after Omarchy's defaults, where a theme's own hyprland.lua
 # runs, so a film theme holds no Lua, which `omarchy theme install` drops;
@@ -194,7 +161,7 @@ fi
 # A config that still loads the other engine is switched logged out: a
 # config reload loads and unloads plugins to match it.
 if grep -v '^[[:space:]]*--' "$hypr" | grep -qF "$other"; then
-  echo "$hypr loads the engine in $other; switch it to this one logged out (RELEASE.md, \"Packaging\"), then run install again" >&2
+  echo "$hypr loads the engine in $other; switch it to this one logged out, then run install again" >&2
   exit 1
 fi
 if [[ -z $remove ]] && ! grep -qx 'require("default.hypr.omarchy")' "$hypr"; then
@@ -691,7 +658,7 @@ if [[ -n $remove && -f $state/record ]]; then
     rm "$state/left"
     echo "Voxtype settings still need restoring. Check the user config and run ./install --uninstall again ($state/record)." >&2
   else
-    # Studio's saved versions and the benchmark queue also live here.
+    # The benchmark queue also lives here.
     rm "$state/record" "$state/left"
     rmdir "$state" 2>/dev/null || true
   fi

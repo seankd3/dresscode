@@ -64,11 +64,6 @@ stays editable. If neither live renderer is running, the selector renders a stil
 deferred render never applies itself. The standard theme switcher still
 works as usual.
 
-For a browser preview, try the [playground](https://seankd3.github.io/omarchy-live-themes/play/).
-Select a theme and a shader, drag a palette window to test the response,
-or copy a link to the pair. Stock wallpapers installed only on your
-computer are unavailable to the site.
-
 ```sh
 tools/live-theme list --json
 tools/live-theme check liquid-glass --shader zen-pond
@@ -81,9 +76,8 @@ adding passes and exporting static, video and reactive versions. The
 [Afterglow example](examples/afterglow) combines two feedback passes, a
 texture, a surface and a frame.
 
-To upgrade only the picker, run `./install --selector-only`. This retires
-the recorded Studio files and menu entry without changing the engine,
-selected theme or saved versions. No editing server is required.
+To upgrade only the picker, run `./install --selector-only`. It leaves the
+engine and the selected theme alone.
 
 ## Material icon sets
 
@@ -107,8 +101,7 @@ vector glyph sent upstream to Omarchy.
 
 ## Install
 
-[Try the playground](https://seankd3.github.io/omarchy-live-themes/play/)
-in a browser, or clone the collection once for either desktop option.
+Clone the collection once for either desktop option.
 
 ```sh
 git clone https://github.com/seankd3/omarchy-live-themes ~/omarchy-live-themes
@@ -164,7 +157,7 @@ systemctl --user enable --now omarchy-cinema-wallpaper
 
 Run `~/omarchy-live-themes/install` for the theme collection, stock theme
 overlays, selector, app hooks and native Hyprland plugin. It targets Omarchy
-edge with Hyprland 0.57. CI builds the package on x86_64 and aarch64.
+edge with Hyprland 0.57.
 It starts at once. Pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
 
 Already installed a theme from the gallery? Cinema keeps its directory
@@ -177,7 +170,6 @@ user configuration and run the installer again.
 After pulling a trusted release, run `./install --update-engine` from the
 checkout to update Cinema's renderer, lenses and materials without refreshing
 the theme. Run `./install` for the full collection.
-For a package install, update the package and run `hyprctl cinema update`.
 
 The first install takes effect at once. The upgrade from the old single
 plugin, and a change to Hyprland or the bridge itself, take effect at your
@@ -189,8 +181,7 @@ For a compatible renderer, `hyprctl cinema` shows the running
 `engine_generation`. It advances on replacement and stays put on a repeat
 request or a rejected update. If preparation fails, the previous renderer
 continues in this session. The local installer restores the previous engine
-files on rejection. For a package install, correct the package before the
-next login. The check covers loading and shader preparation. Native code
+files on rejection. The check covers loading and shader preparation. Native code
 runs inside Hyprland, so only install builds you trust.
 
 To keep Cinema off across updates, comment out its `dofile(...film.lua...)()`
@@ -216,7 +207,7 @@ Log out, and from the console (step 2):
 `~/omarchy-live-themes/install --uninstall`. It takes away what the install added
 and only that, keeps what you changed since, and puts back the Voxtype settings
 it changed. An overlaid stock theme returns to its stock appearance.
-A separately installed theme stays selected. Saved versions remain in `~/.local/state/omarchy-cinema/versions/`. If removing Cinema also
+A separately installed theme stays selected. If removing Cinema also
 removes the selected theme, Omarchy switches to Tokyo Night.
 
 ## Materials
@@ -255,35 +246,18 @@ minutes:
     `shell.toml`, `shell.bar.toml`, `icons/`, and the app themes for
     Obsidian, VS Code, Qt, Chromium, Helix, and Claude Code from
     `colors.toml` alone.
-  - `tools/live-theme publish optical-prism ../omarchy-optical-prism-theme` builds a
-    local Git repository from the committed theme. Include a still wallpaper
-    in `backgrounds/` and use `tools/theme-previews <slug>` to capture its preview. Test the repo
-    with `omarchy theme install` in a clean profile.
+  - `tools/theme-previews <slug>` captures a theme's preview.
   - `tools/live-theme check-app path/to/app.css` audits any third-party app's
     stylesheet against light (`wii`) and dark (`tron-legacy`) contracts.
 - **Universal app protocol:** [docs/theme-protocol.md](docs/theme-protocol.md)
   documents `~/.local/state/omarchy/current/theme/theme.css` and `theme.json`
   with 10-line integration recipes for Electron/Web/Tailwind, GTK4, Qt/QML, and
   TUIs.
-- **Drop-in coding agent prompts:**
-  - [prompts/adopt-app.md](prompts/adopt-app.md): wire any open-source app to
-    inherit every Omarchy theme automatically.
-  - [prompts/create-theme.md](prompts/create-theme.md): design, build, verify,
-    and publish a new live theme.
-- **Upstream Omarchy plan:** [UPSTREAM.md](UPSTREAM.md) details how this
-  integrates cleanly into Omarchy core and `omarchy-pkgs`.
-
-The [playground](https://seankd3.github.io/omarchy-live-themes/play/) draws a
-live theme in the browser around windows you drag, with nothing installed: pick
-a palette and shader independently. Load your own repo by its
-GitHub URL, and give it the topic `omarchy-live-theme` (or `omarchy-cinema`) to
-list it there. The second line of `backdrop.frag` names the theme, up to its
-first colon or full stop: `// Tron Legacy: the Grid. ...`.
 
 `tools/live-theme preview <theme-dir>` renders the shader off screen.
 Larger jobs wait for an idle desktop
-(`tools/yield`). [SPEC.md](SPEC.md) is the design and [the shader contract](https://seankd3.github.io/omarchy-live-themes/play/contract.html)
-(`plugin/contract.glsl`) lists everything a shader can read.
+(`tools/yield`). [SPEC.md](SPEC.md) is the design and [the shader contract](plugin/contract.glsl)
+lists everything a shader can read.
 
 ## Credits
 

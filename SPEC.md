@@ -357,8 +357,6 @@ the film applied. Omarchy's theme switcher makes its thumbnail from that file.
 ```
 plugin/        main.cpp, contract.glsl, Makefile (g++ against installed headers;
                `make install` puts the plugin and film.lua in ENGINE)
-PKGBUILD       the engine as one Arch package in /usr/lib/omarchy-cinema,
-               pinned to the Hyprland it was built against
 osd/           FilmOsd.qml (each film's dictation popup builds on it), the
                stock themes' voxtype-osd.toml template
 lenses/        the worlds a theme names with `lens`, installed with the plugin

@@ -49,7 +49,7 @@ $(BUILD)/%.inc: %.glsl
 	{ printf 'R"__glsl__('; cat $<; printf ')__glsl__"'; } > $@
 
 install: all
-	./install-engine "$(BUILD)" "$(DESTDIR)$(ENGINE)"
+	./install-engine "$(BUILD)" "$(ENGINE)"
 
 FORCE:
 .PHONY: all install FORCE
