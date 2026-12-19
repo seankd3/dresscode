@@ -53,6 +53,14 @@ def backgrounds(theme):
     return dict(sorted(images.items()))
 
 
+def user_backgrounds(theme):
+    # Only local selection can request one of these. Never merge this
+    # directory into a theme export by default.
+    folder = Path.home() / ".config/omarchy/backgrounds" / theme.name
+    return {"user/" + p.name: p for p in sorted(folder.glob("*"))
+            if p.suffix.lower() in IMAGES and not p.is_symlink() and p.is_file()}
+
+
 def original(theme):
     settings, named = materials.settings(theme)
     if lens := settings.get("lens"):
@@ -184,13 +192,16 @@ def stage(theme, shader, out, wallpaper=None):
                 settings[key] = donor[key]
     (out / "colors.toml").write_text(materials.serialize("", settings))
     images = backgrounds(theme)
+    custom = wallpaper and wallpaper.startswith("user/")
+    if custom:
+        images = user_backgrounds(theme)
     if wallpaper:
         if wallpaper not in images:
             raise ValueError(f"unknown wallpaper {wallpaper!r} for {theme.name}")
-        images = {wallpaper: images[wallpaper]}
+        images = {Path(wallpaper).name: images[wallpaper]}
     for name, image in images.items():
         shutil.copyfile(image, out / "backgrounds" / name)
-    if shader == "original":
+    if shader == "original" and not custom:
         for sibling in (theme / "backgrounds").glob("*.frag"):
             if not wallpaper or sibling.stem == Path(wallpaper).stem:
                 shutil.copyfile(sibling, out / "backgrounds" / sibling.name)

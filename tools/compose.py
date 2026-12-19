@@ -14,8 +14,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+import materials
 from thumbnails import thumbnail
-from framework import ROOT, HEADER, STOCK, backgrounds, shaders, stage, themes
+from framework import ROOT, HEADER, STOCK, backgrounds, shaders, stage, themes, user_backgrounds, validate_inputs
 
 TOOLS = ROOT / "tools"
 
@@ -23,12 +24,14 @@ TOOLS = ROOT / "tools"
 def desktop_themes():
     bases = themes()
     for name in list(bases):
+        if (STOCK / name / "hardware").exists() and shutil.which("omarchy-theme-available"):
+            env = os.environ | {"OMARCHY_PATH": str(STOCK.parent)}
+            if subprocess.run(["omarchy-theme-available", name], env=env).returncode:
+                del bases[name]
+                continue
         override = Path.home() / ".config/omarchy/themes" / name
         if (override / "colors.toml").is_file():
             bases[name] = override
-        elif (STOCK / name / "hardware").exists() and shutil.which("omarchy-theme-available"):
-            if subprocess.run(["omarchy-theme-available", name]).returncode:
-                del bases[name]
     return bases
 
 
@@ -54,15 +57,21 @@ def wallpaper_for(theme):
     images = backgrounds(theme)
     current = state / "current/background"
     remembered = state / "theme-backgrounds" / theme.name
+    custom = user_backgrounds(theme)
+    picked = None
     if active == theme.name and current.is_file():
-        name = current.resolve().name
-        if name not in images and isinstance(base_image, str):
-            name = base_image
+        picked = current.resolve()
+        if isinstance(base_image, str) and (base_image in custom or base_image in images):
+            return base_image
     elif remembered.is_file():
-        name = Path(remembered.read_text().strip()).name
-    else:
-        name = None
-    return name if name in images else next(iter(images), None)
+        picked = Path(remembered.read_text().strip())
+    if picked:
+        user_key = "user/" + picked.name
+        if user_key in custom and custom[user_key].resolve() == picked:
+            return user_key
+        if picked.name in images:
+            return picked.name
+    return next(iter(custom), None) or next(iter(images), None)
 
 
 def select(screen, bases, live):
@@ -322,6 +331,11 @@ def main():
             if opts.action == "apply" and not re.fullmatch("[a-z0-9][a-z0-9-]*", theme.name):
                 raise ValueError("apply needs a lowercase theme slug")
             if opts.action == "apply":
+                validate_inputs(theme)
+                if opts.shader == "original" and not (theme / "backdrop.frag").exists():
+                    settings, named = materials.settings(theme)
+                    if not named and not settings.get("lens"):
+                        opts.shader, opts.mode = "off", "live"
                 opts.wallpaper = opts.wallpaper or wallpaper_for(theme)
                 if opts.mode != "live":
                     output = bake(theme, opts)

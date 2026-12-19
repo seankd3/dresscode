@@ -30,6 +30,17 @@ with tempfile.TemporaryDirectory() as tmp:
         stub = home / name
         stub.write_text('#!/bin/bash\necho "$*" >> "$HOME/events"\n')
         stub.chmod(0o755)
+    # Hardware gating precedes local overrides, even a plain installed palette.
+    gated = "anduril-bluechip"
+    (stock / gated).mkdir(parents=True)
+    (stock / gated / "hardware").touch()
+    local = home / ".config/omarchy/themes" / gated
+    local.mkdir(parents=True)
+    (local / "colors.toml").write_text('mode = "dark"\n')
+    gate = home / "omarchy-theme-available"
+    gate.write_text("#!/bin/sh\nexit 1\n")
+    gate.chmod(0o755)
+    run("python3", "-c", f"import sys; sys.path.insert(0, 'tools'); import compose; assert '{gated}' not in compose.desktop_themes()")
     # Saving and switching a mix never changes its sources. An explicit
     # shader wins over the base's lens and per-wallpaper fragment, and the
     # effect supplies the glyphs.
@@ -98,6 +109,24 @@ with tempfile.TemporaryDirectory() as tmp:
     last = (home / "events").read_text().splitlines()[-1]
     chosen = home / ".config/omarchy/themes" / last / "backgrounds"
     assert [p.name for p in chosen.iterdir()] == ["b.png"]
+    custom = home / ".config/omarchy/backgrounds/plain/a.png"
+    custom.parent.mkdir(parents=True)
+    custom.write_bytes(b"local wallpaper")
+    (current / "background").unlink()
+    (current / "background").symlink_to(custom)
+    run(CLI, "apply", source, "--shader", "original", "--trust")
+    last = (home / "events").read_text().splitlines()[-1]
+    chosen = home / ".config/omarchy/themes" / last / "backgrounds"
+    assert (chosen / "a.png").read_bytes() == custom.read_bytes()
+    assert not (chosen / "a.frag").exists()
+    run(CLI, "package", source, home / "shared")
+    assert (home / "shared/backgrounds/a.png").read_bytes() == pic.read_bytes()
+    palette = home / "palette"
+    palette.mkdir()
+    shutil.copyfile(ROOT / "examples/afterglow/colors.toml", palette / "colors.toml")
+    run(CLI, "apply", palette, "--trust")
+    last = (home / "events").read_text().splitlines()[-1]
+    assert not (home / ".config/omarchy/themes" / last / "backdrop.frag").exists()
     # The migration is idempotent. The last recorded hash owns a file,
     # even if a hand edit today matches an older release.
     panel = home / ".config/omarchy/plugins/cinema.studio"
