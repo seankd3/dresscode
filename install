@@ -12,9 +12,9 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 case ${1:-} in
-  ""|--update-engine|--selector-only) remove="" ;;
+  ""|--update-engine|--selector-only|--wallpaper-only) remove="" ;;
   --uninstall) remove=1 ;;
-  *) echo "usage: ./install [--update-engine | --selector-only | --uninstall]" >&2; exit 2 ;;
+  *) echo "usage: ./install [--update-engine | --selector-only | --wallpaper-only | --uninstall]" >&2; exit 2 ;;
 esac
 
 # What is this install's own: its engine, every link into this checkout's
@@ -131,6 +131,44 @@ install_selector() {
   fi
 }
 if [[ ${1:-} == --selector-only ]]; then install_selector; exit 0; fi
+
+# Independent of the plugin, so a running desktop never has to load it.
+wallpaper=~/.config/systemd/user/omarchy-cinema-wallpaper.service
+if [[ ${1:-} == --wallpaper-only ]]; then
+  launcher=~/.local/share/omarchy-cinema/tools/wallpaper
+  for file in "$launcher" "$wallpaper"; do
+    if [[ -L $file ]] || { [[ -e $file ]] && ! ours "$file"; }; then
+      echo "Kept $file. It is not installer-owned." >&2
+      exit 1
+    fi
+  done
+  uv run --no-build --python /usr/bin/python3 --script "$here/tools/wallpaper.py" --check >/dev/null
+  printf '#!/bin/bash\nexec uv run --no-build --python /usr/bin/python3 --script %q\n' "$here/tools/wallpaper.py" | made "$launcher" 755
+  made "$wallpaper" <<'EOF'
+[Unit]
+Description=Omarchy Cinema animated wallpaper
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=%h/.local/share/omarchy-cinema/tools/wallpaper
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=5
+MemoryMax=1G
+Environment=OPENBLAS_NUM_THREADS=1
+
+[Install]
+WantedBy=graphical-session.target
+EOF
+  systemctl --user daemon-reload
+  systemctl --user enable "${wallpaper##*/}"
+  systemctl --user restart "${wallpaper##*/}"
+  install_selector
+  exit 0
+fi
 
 hypr=~/.config/hypr/hyprland.lua
 # The engine this session loads, one of two: the package's once it is
@@ -451,7 +489,7 @@ EOF
   ours "$1" || echo "$1 is not as the install wrote it, so it is left as it is${4:-}" >&2
 }
 if [[ -n $remove ]]; then
-  for unit in "$feed" "$agents"; do
+  for unit in "$feed" "$agents" "$wallpaper"; do
     if ours "$unit"; then systemctl --user disable --now "${unit##*/}" >/dev/null 2>&1 || true; fi
   done
 else

@@ -74,6 +74,17 @@ def wallpaper_for(theme):
     return next(iter(custom), None) or next(iter(images), None)
 
 
+def live_backend():
+    if shutil.which("hyprctl") and "Plugin backdrop " in subprocess.run(
+            ["hyprctl", "plugin", "list"], capture_output=True, text=True).stdout:
+        return "Live Cinema effects"
+    if shutil.which("systemctl") and not subprocess.run(
+            ["systemctl", "--user", "is-active", "--quiet", "omarchy-cinema-wallpaper.service"],
+            capture_output=True).returncode:
+        return "Live wallpaper"
+    return None
+
+
 def select(screen, bases, live):
     """Navigation never triggers a write or a theme switch."""
     curses.curs_set(0)
@@ -96,7 +107,7 @@ def select(screen, bases, live):
             style = curses.A_REVERSE if offset == 0 else curses.A_DIM
             line(y, 1, f" {rows[(row+offset)%len(rows)]:26} ", style)
             line(y, 31, f" {cols[(col+offset)%len(cols)]:26} ", style)
-        line(h-4, 1, "Live Cinema effects" if live else "Cinema is off. Effects will render as a still.")
+        line(h-4, 1, live or "Cinema is off. Effects will render as a still.")
         line(h-3, 1, "Trust this pair and apply?  y / n" if confirm else "Enter review    Esc cancel", curses.A_BOLD)
         screen.refresh()
         key = screen.getch()
@@ -299,8 +310,7 @@ def main():
     bases = themes()
     if opts.action == "select":
         bases = desktop_themes()
-        live = bool(shutil.which("hyprctl") and "Plugin backdrop " in subprocess.run(
-            ["hyprctl", "plugin", "list"], capture_output=True, text=True).stdout)
+        live = live_backend()
         try:
             pair = curses.wrapper(select, bases, live)
         except (curses.error, ValueError) as e:
