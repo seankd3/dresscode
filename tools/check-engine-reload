@@ -1,10 +1,12 @@
 #!/bin/bash
-# Replace the renderer under a running Hyprland. Every step checks the
-# mapped code, the same open terminal and the film reaching frameclock.
+# Load the engine into a running Hyprland with a terminal open, then
+# replace its renderer. Every step checks the mapped code, the same open
+# terminal and the film reaching frameclock.
 # All replacements, including the broken film, live in nested.bash's run.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+engine_load=later
 source "$root/tools/nested.bash"
 export OMARCHY_CINEMA_CONTINUOUS=1
 nested_start
@@ -13,9 +15,6 @@ renderer=$run/engine/renderer.so
 cp "$renderer" "$run/good.so"
 mkdir "$run/jarvis"
 cp "$here/themes/jarvis/"{colors.toml,backdrop.frag} "$run/jarvis"
-apply "$run/jarvis"
-glass=$(cinema .glass)
-plugin=$(hyprctl plugin list)
 
 terminal() {
   hyprctl -j clients | jq -r '.[] | select(.class == "cinema-test" and .mapped and (.hidden | not)) | "\(.pid) \(.address)"'
@@ -32,6 +31,14 @@ dispatch 'hl.dsp.window.float({ action = "enable" })'
 # The only tiled window can fill every sampled pixel, even after floating.
 dispatch 'hl.dsp.window.resize({ x = 540, y = 360, relative = false })'
 dispatch 'hl.dsp.window.center()'
+
+# The film is the theme and its terminal is open before the engine loads.
+ln -sfn "$run/jarvis" "$theme"
+[[ $(hyprctl plugin list) == "no plugins loaded" ]] || fail "the plugin loaded before its line"
+plugin_load
+apply "$run/jarvis"
+glass=$(cinema .glass)
+plugin=$(hyprctl plugin list)
 
 # Read only executable mappings. A replaced file still has its original
 # path in maps, with " (deleted)" after it. Check its inode as well.
@@ -77,7 +84,7 @@ replace() {
 }
 
 first=$(stat -c %i "$renderer")
-holds "before update" 1 "$first"
+holds "loaded into the running Hyprland" 1 "$first"
 printf 'not a renderer\n' >"$renderer.new"
 mv "$renderer.new" "$renderer"
 update "corrupt renderer" "rejected: renderer checksum mismatch" 1 "$first"
@@ -120,4 +127,4 @@ if grep -q '^u ' "$frames"; then fail "a freed GL program was bound"; fi
 
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || true
 for _ in {1..20}; do kill -0 "$hyprland" 2>/dev/null || break; sleep 0.1; done
-echo "check-engine-reload: jarvis kept moving behind the same foot window through three rejections, two live replacements, a repeat request and a stock-theme update"
+echo "check-engine-reload: jarvis started behind an open foot window with no login and kept moving behind it through three rejections, two live replacements, a repeat request and a stock-theme update"

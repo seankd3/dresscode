@@ -4,11 +4,15 @@
 set -euo pipefail
 # The update command takes no path. The resident bridge always uses the
 # renderer beside it. A legacy plugin must wait for the next normal login.
+# With no bridge loaded, a config reload loads the one hyprland.lua names
+# (film.lua); a first install adds that line after this, and its theme
+# refresh is the reload that loads it.
 activate_renderer() {
   local reply
   [[ -z ${OMARCHY_THEME_HEADLESS:-} ]] || return 0
   if ! hyprctl plugin list 2>/dev/null | grep -q '^Plugin backdrop '; then
-    echo "Cinema starts at your next login." >&2
+    hyprctl reload >/dev/null 2>&1 || true
+    if hyprctl plugin list 2>/dev/null | grep -q '^Plugin backdrop '; then echo "Cinema is on."; fi
     return 0
   fi
   reply=$(hyprctl cinema update 2>/dev/null) || reply="unavailable"
