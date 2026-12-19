@@ -136,7 +136,7 @@ session locked, or every monitor asleep or fullscreen, time stands still and
 nothing asks: the world is drawn again only when the scene or the answers
 change, the half-size world and its frost are kept, and a client's damage
 gets the full-size world as it was. When the world is seen again, time goes
-on from where it stood. The agents' text joins the world only when it is
+on from where it stood. The text joins the world only when it is
 drawn whole.
 
 It replaced a clock that ran only while the desktop changed and eased to a

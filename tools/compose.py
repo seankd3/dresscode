@@ -78,10 +78,6 @@ def live_backend():
     if shutil.which("hyprctl") and "Plugin backdrop " in subprocess.run(
             ["hyprctl", "plugin", "list"], capture_output=True, text=True).stdout:
         return "Live Cinema effects"
-    if shutil.which("systemctl") and not subprocess.run(
-            ["systemctl", "--user", "is-active", "--quiet", "omarchy-cinema-wallpaper.service"],
-            capture_output=True).returncode:
-        return "Live wallpaper"
     return None
 
 

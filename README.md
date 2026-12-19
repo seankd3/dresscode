@@ -60,7 +60,7 @@ the wallpaper and disables Cinema effects for that copy.
 The picker uses your installed copy of a bundled theme when available. It
 preserves the chosen wallpaper when you change the effect. Each distinct
 result gets its own folder under `~/.config/omarchy/themes/`. The source
-stays editable. If neither live renderer is running, the selector renders a still. A
+stays editable. If Cinema is not running, the selector renders a still. A
 deferred render never applies itself. The standard theme switcher still
 works as usual.
 
@@ -122,37 +122,6 @@ The command leaves an existing theme alone. Keep the checkout while using
 the link. To remove the trial, switch to another theme and unlink only the
 link you created. You can also keep the link and install Cinema below.
 
-### Animate wallpapers without loading a Hyprland plugin
-
-On an existing Omarchy desktop, run `./install --wallpaper-only` from this
-checkout. It adds **Appearance → Theme + Shader** and starts a user service
-now and at graphical login. Select a theme and an effect. **Live wallpaper**
-means the selector will keep the shader and its simulation running. **Off**
-returns control to Omarchy. Keep the checkout in place.
-
-This option uses the same GLSL and feedback buffers as the preview renderer.
-It draws on a click-through Wayland layer below windows. It supports ambient
-animation. Window geometry, drag reactions, dictation, glass and frame
-shaders require the compositor plugin. A shader that depends entirely on
-interaction can look still here. Only apply themes whose shaders you trust.
-
-The service releases the layer for fullscreen, lock, sleeping screens, videos,
-**No animations**, plain themes and the native Cinema plugin. It targets
-30 frames per second on AC and 15 on battery, with a shader buffer up to
-1920×1200 in landscape or 1200×1920 in portrait. A renderer crash leaves
-Omarchy's wallpaper underneath. Change the effect or restart the service
-to retry. This mode leaves the Hyprland startup configuration alone.
-
-Requires Hyprland, GTK 4, gtk4-layer-shell, python-gobject, python-cairo,
-uv and a GPU with desktop OpenGL 3.3. The installer checks the Python
-bindings and resolves the pinned rendering dependencies with uv.
-
-```sh
-systemctl --user status omarchy-cinema-wallpaper
-systemctl --user disable --now omarchy-cinema-wallpaper
-systemctl --user enable --now omarchy-cinema-wallpaper
-```
-
 ### Add motion, glass and the selector
 
 Run `~/omarchy-live-themes/install` for the theme collection, stock theme
@@ -193,13 +162,6 @@ Editing these lines while the plugin is loaded can unload it mid-session.
 
 Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and
 *No animations*, which holds the backdrop still.
-
-The Matrix rains its own code, or the text your Claude Code and Codex agents
-write, read from their logs on this machine and kept only in memory. That is
-off, since whatever an agent prints, secrets included, would show on your
-desktop and in a screen share. To turn it on:
-`systemctl --user enable --now omarchy-cinema-agents` (`disable --now` turns
-it off).
 
 ## Uninstall
 

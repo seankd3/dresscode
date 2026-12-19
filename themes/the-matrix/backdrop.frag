@@ -1,7 +1,6 @@
 // omarchy-cinema contract 19
-// The Matrix: the code, and the code is this very shader, or what the agents
-// on this machine are writing once the user turns that on
-// (specs/agent-rain.md). It rains down the black screen in mirrored glyphs,
+// The Matrix: the code, and the code is this very shader. It rains down the
+// black screen in mirrored glyphs,
 // each stream led by a white-hot head carrying the newest characters and
 // leaving a fading phosphor tail, at four distances, nearer columns larger,
 // brighter and faster: a deep phosphor mist and the far rain out of focus,
@@ -120,7 +119,7 @@ vec2 nearCell(vec2 px, float shift) {
     return (floor(vec2(px.x + shift, px.y) / NEAR_RAIN.xy) + 0.5) * NEAR_RAIN.xy - vec2(shift, 0.0);
 }
 
-// How much of a character of the agents' text covers px in that cell.
+// How much of a character of the text covers px in that cell.
 float nearInk(vec2 px, float shift) {
     vec2 at = vec2(px.x + shift, px.y) / NEAR_RAIN.xy;
     return inCell(at, NEAR_RAIN.xy, int(hash(floor(at) + 7.7) * float(feedCount)));

@@ -70,7 +70,7 @@ second vblank at 120 Hz) and returns to full rate on the frame anything
 changes. Time stands still with
 animations off, the session locked, or every monitor asleep or fullscreen;
 then the world is drawn again only when a window, the focus, voice, an
-answer or the agents' text changes, and what clients redraw (a cursor, a
+answer or the text changes, and what clients redraw (a cursor, a
 clock) gets the world as it was, the world at half size and its frost kept
 (specs/smoothness.md, "The world keeps moving").
 

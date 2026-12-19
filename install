@@ -12,9 +12,9 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 case ${1:-} in
-  ""|--update-engine|--selector-only|--wallpaper-only) remove="" ;;
+  ""|--update-engine|--selector-only) remove="" ;;
   --uninstall) remove=1 ;;
-  *) echo "usage: ./install [--update-engine | --selector-only | --wallpaper-only | --uninstall]" >&2; exit 2 ;;
+  *) echo "usage: ./install [--update-engine | --selector-only | --uninstall]" >&2; exit 2 ;;
 esac
 
 # What is this install's own: its engine, every link into this checkout's
@@ -98,44 +98,6 @@ install_selector() {
   fi
 }
 if [[ ${1:-} == --selector-only ]]; then install_selector; exit 0; fi
-
-# Independent of the plugin, so a running desktop never has to load it.
-wallpaper=~/.config/systemd/user/omarchy-cinema-wallpaper.service
-if [[ ${1:-} == --wallpaper-only ]]; then
-  launcher=~/.local/share/omarchy-cinema/tools/wallpaper
-  for file in "$launcher" "$wallpaper"; do
-    if [[ -L $file ]] || { [[ -e $file ]] && ! ours "$file"; }; then
-      echo "Kept $file. It is not installer-owned." >&2
-      exit 1
-    fi
-  done
-  uv run --no-build --python /usr/bin/python3 --script "$here/tools/wallpaper.py" --check >/dev/null
-  printf '#!/bin/bash\nexec uv run --no-build --python /usr/bin/python3 --script %q\n' "$here/tools/wallpaper.py" | made "$launcher" 755
-  made "$wallpaper" <<'EOF'
-[Unit]
-Description=Omarchy Cinema animated wallpaper
-PartOf=graphical-session.target
-After=graphical-session.target
-
-[Service]
-Type=notify
-NotifyAccess=all
-ExecStart=%h/.local/share/omarchy-cinema/tools/wallpaper
-Restart=on-failure
-RestartSec=5
-TimeoutStopSec=5
-MemoryMax=1G
-Environment=OPENBLAS_NUM_THREADS=1
-
-[Install]
-WantedBy=graphical-session.target
-EOF
-  systemctl --user daemon-reload
-  systemctl --user enable "${wallpaper##*/}"
-  systemctl --user restart "${wallpaper##*/}"
-  install_selector
-  exit 0
-fi
 
 hypr=~/.config/hypr/hyprland.lua
 # The engine this session loads, one of two: the package's once it is
@@ -431,24 +393,22 @@ if [[ -z $remove ]] && command -v voxtype >/dev/null; then
   fi
 fi
 
-# The feed: two user services from feed/cinema-feed.py that write nothing
-# (specs/agent-rain.md). omarchy-cinema-feed, on, sends speech's loudness;
-# omarchy-cinema-agents, off until the user turns it on (README), sends the
-# agents' text, which would show on the desktop. Each is started or stopped
-# only while its unit is as the install wrote it; one running is restarted
-# onto this checkout, since a feed from before it sent the agents' text. With
-# no user manager (a console, a sandbox) neither starts.
+# The feed: a user service from feed/cinema-feed.py that writes nothing and
+# sends speech's loudness. It is started or stopped only while its unit is as
+# the install wrote it; one running is restarted onto this checkout. With no
+# user manager (a console, a sandbox) it does not start.
 feed=~/.config/systemd/user/omarchy-cinema-feed.service
-agents=~/.config/systemd/user/omarchy-cinema-agents.service
-feedunit() {
-  made "$1" <<EOF
+if [[ -n $remove ]]; then
+  if ours "$feed"; then systemctl --user disable --now "${feed##*/}" >/dev/null 2>&1 || true; fi
+else
+  made "$feed" <<EOF
 [Unit]
-Description=Omarchy Cinema: $2
+Description=Omarchy Cinema: speech's loudness for the backdrop
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/python3 $here/feed/cinema-feed.py$3
+ExecStart=/usr/bin/python3 $here/feed/cinema-feed.py
 Restart=on-failure
 RestartSec=5
 StandardOutput=null
@@ -456,23 +416,24 @@ StandardOutput=null
 [Install]
 WantedBy=graphical-session.target
 EOF
-  ours "$1" || echo "$1 is not as the install wrote it, so it is left as it is${4:-}" >&2
-}
-if [[ -n $remove ]]; then
-  for unit in "$feed" "$agents" "$wallpaper"; do
-    if ours "$unit"; then systemctl --user disable --now "${unit##*/}" >/dev/null 2>&1 || true; fi
-  done
-else
-  feedunit "$feed" "speech's loudness for the backdrop" "" "; one from an install before 2026-11-04 sends the agents' text: systemctl --user disable --now omarchy-cinema-feed, remove it, then run install again"
-  feedunit "$agents" "the agents' text for backdrops that draw it" " agents"
+  ours "$feed" || echo "$feed is not as the install wrote it, so it is left as it is" >&2
   systemctl --user daemon-reload >/dev/null 2>&1 || true
-  for unit in "$feed" "$agents"; do
-    if ours "$unit"; then systemctl --user try-restart "${unit##*/}" >/dev/null 2>&1 || true; fi
-  done
+  if ours "$feed"; then systemctl --user try-restart "${feed##*/}" >/dev/null 2>&1 || true; fi
   if ours "$feed" && ! systemctl --user enable --now omarchy-cinema-feed.service >/dev/null 2>&1; then
     echo "omarchy-cinema-feed did not start: systemctl --user status omarchy-cinema-feed" >&2
   fi
 fi
+
+# Two services earlier installs wrote and nothing runs any more: the
+# plugin-free wallpaper and the agents' text feed. Each is stopped and goes
+# while it is as the install wrote it.
+for unit in ~/.config/systemd/user/omarchy-cinema-{wallpaper,agents}.service; do
+  if ours "$unit"; then
+    systemctl --user disable --now "${unit##*/}" >/dev/null 2>&1 || true
+    rm "$unit"
+  fi
+done
+if ours ~/.local/share/omarchy-cinema/tools/wallpaper; then rm ~/.local/share/omarchy-cinema/tools/wallpaper; fi
 
 # A Hyprland update rebuilds this checkout's engine (plugin/rebuild): a path
 # unit watches the version file the Makefile names the headers by, and its

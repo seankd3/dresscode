@@ -93,9 +93,8 @@ uniform int impulseCount;
 // loudness: nothing of what is said reaches the shader.
 uniform float voice;
 
-// Text a backdrop can draw: the theme's own backdrop.frag, or, once the user
-// turns them on, the newest plaintext of the agents on this machine while any
-// is running (specs/agent-rain.md); a ring of 16384 characters 128 to a row,
+// Text a backdrop can draw: the theme's own backdrop.frag, as a ring of
+// 16384 characters 128 to a row,
 // of which feedCount are real and the next goes at feedPos. The theme's
 // glyphs.png is its lettering for them; without one, feedCount is 0. Read
 // them through feedChar() and glyph(). The text changes only when the whole
