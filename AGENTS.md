@@ -12,12 +12,12 @@ Everything else serves these two or does not belong here.
 
 A theme is a folder, and it stays one.
 
-- `colors.toml` holds the palette and the look in plain words: `material`,
-  `elevation`, `motion`, `glass` and the rest.
-- `backdrop.frag` is optional. One shader draws the world behind the windows.
+- `colors.toml` holds the palette and the look in plain words and numbers:
+  `material`, `elevation`, `motion`, `glass` and the rest.
+- Shaders are optional. `backdrop.frag` draws the world behind the windows.
   A theme can name a shared `lens` instead.
-- `templates/` turns `colors.toml` into each app's theme. Deeper theming means
-  a better template or a new one.
+- `tools/theme-build.py` turns `colors.toml` into each app's theme through
+  `templates/`. Deeper theming means a better template or a new one.
 - The engine (`plugin/`, `film.lua`, `materials/`, `lenses/`) draws it.
   [SPEC.md](SPEC.md) says how.
 
@@ -27,25 +27,26 @@ Name which of these the change does:
 
 - lets a theme author express something they cannot today
 - themes an app, or part of an app, that is not themed today
-- makes a named theme look or feel better on a real desktop
-- fixes something that is broken on a real desktop
+- adds a theme, or makes a named theme look or feel better
+- fixes something that is broken on a running desktop
 - removes or simplifies something
 
 If it does none of them, do not build it. Say so and stop.
 
+Prefer deleting to guarding. When an edge case calls for new machinery,
+question first whether the feature that causes it should exist.
+
 ## Ask the owner first
 
-- a new contract version
-- a new install mode, command, service, tool or check
+- a new contract version or `colors.toml` key
+- a new install mode, command, flag, service, tool or check script
 - a new surface: a picker, an editor, a site, a feed, a package
 - rebuilding a theme that already works
 - work for other people's machines: packaging, the gallery, upstream
 
-Prefer deleting to guarding. When an edge case calls for new machinery, first
-ask whether the feature that causes it should exist.
-
 ## Done means seen
 
-A change is done when it has been seen working on a real desktop in a dark
-theme. A passing check is not that. If the real desktop could not be checked,
-say so plainly.
+A change is done when someone has looked at it running: a capture of a
+desktop drawing the affected theme, or the owner's own machine. Counts from a
+checker are not that. Say which one you saw, and say plainly when the owner's
+machine has not run it.
