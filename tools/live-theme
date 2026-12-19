@@ -1,5 +1,5 @@
 #!/bin/bash
-# Developer CLI for Omarchy Live Themes: scaffold, build, check, audit
+# Developer CLI for Dresscode: scaffold, build, check, audit
 # third-party apps and preview live themes.
 #
 #   tools/live-theme new <slug-or-dir> [--light|--dark]

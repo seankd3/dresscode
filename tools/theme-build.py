@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compiles a theme's colors.toml into the universal Omarchy Live Themes
+"""Compiles a theme's colors.toml into the universal Dresscode
 runtime contract (theme.json, theme.css) and every derived app theme (each
 row of TARGETS), enforcing contrast, glass-gap, control, and elevation
 invariants.
@@ -1087,7 +1087,7 @@ APP_READERS = {
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build and verify Omarchy Live Themes from colors.toml.")
+    ap = argparse.ArgumentParser(description="Build and verify Dresscode themes from colors.toml.")
     ap.add_argument("themes", nargs="*", help="Theme directories containing colors.toml")
     ap.add_argument("--portable", action="store_true", help="ignore the local animation toggle when sharing a theme")
     ap.add_argument("--standalone", action="store_true", help="include app files even if a stock theme of this name is installed")

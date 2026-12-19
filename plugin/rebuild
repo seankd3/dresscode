@@ -11,8 +11,8 @@ while [[ -e /var/lib/pacman/db.lck ]]; do sleep 5; done
 sha256sum "$(pkg-config --variable=prefix hyprland)/hyprland/src/version.h" | cmp -s - build/hyprland && exit 0
 say() { omarchy-notification-send "$1" "$2" 2>/dev/null || notify-send "$1" "$2" 2>/dev/null || true; }
 if make -s install; then
-  say "Omarchy Live Themes rebuilt for new Hyprland" "Log out and back in to activate."
+  say "Dresscode rebuilt for new Hyprland" "Log out and back in to activate."
 else
-  say "Omarchy Live Themes did not rebuild for new Hyprland" "Run $(cd .. && pwd)/install to see why."
+  say "Dresscode did not rebuild for new Hyprland" "Run $(cd .. && pwd)/install to see why."
   exit 1
 fi

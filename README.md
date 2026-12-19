@@ -1,8 +1,16 @@
-# Omarchy Live Themes
+# Dresscode
 
-A live-theming toolkit, fourteen showcase themes, and live material upgrades
-for 24 stock [Omarchy](https://omarchy.org) themes whose background is alive
-and drawn around your windows, in the same frame as the windows. Windows turn
+A designer writes one page of rules, and the whole computer becomes that
+design. That means every window, bar, menu, app and web page, without anyone
+asking the app makers.
+
+The name says who is in charge: the person at the computer picks the dress
+code, and every app dresses to it.
+
+Today it is a live-theming toolkit for [Omarchy](https://omarchy.org),
+fourteen showcase themes, and live material upgrades for 24 stock Omarchy
+themes whose background is alive and drawn around your windows, in the same
+frame as the windows. Windows turn
 to glass with their text kept solid, and Files, its folders, btop, T3 Code,
 the shell bar, and the dictation popup take the theme's full material look.
 The world keeps moving while you can see it, and holds still with *No
@@ -59,7 +67,7 @@ checking it and rendering it off screen.
 Clone the collection once for either desktop option.
 
 ```sh
-git clone https://github.com/seankd3/omarchy-live-themes ~/omarchy-live-themes
+git clone https://github.com/seankd3/dresscode ~/dresscode
 ```
 
 ### Try one theme on stock Omarchy
@@ -70,7 +78,7 @@ Omarchy's own app templates and needs no build or new login.
 
 ```sh
 mkdir -p ~/.config/omarchy/themes
-ln -sT ~/omarchy-live-themes/themes/optical-prism ~/.config/omarchy/themes/optical-prism
+ln -sT ~/dresscode/themes/optical-prism ~/.config/omarchy/themes/optical-prism
 ```
 
 The command leaves an existing theme alone. Keep the checkout while using
@@ -79,7 +87,7 @@ link you created. You can also keep the link and install Cinema below.
 
 ### Add motion and glass
 
-Run `~/omarchy-live-themes/install` for the theme collection, stock theme
+Run `~/dresscode/install` for the theme collection, stock theme
 overlays, app hooks and native Hyprland plugin. It targets Omarchy
 edge with Hyprland 0.57.
 It starts at once. Pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
@@ -121,7 +129,7 @@ Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and
 ## Uninstall
 
 Log out, and from the console (step 2):
-`~/omarchy-live-themes/install --uninstall`. It takes away what the install added
+`~/dresscode/install --uninstall`. It takes away what the install added
 and only that, keeps what you changed since, and puts back the Voxtype settings
 it changed. An overlaid stock theme returns to its stock appearance.
 A separately installed theme stays selected. If removing Cinema also
@@ -149,7 +157,7 @@ interrupt the session. `hyprctl cinema` shows what each monitor is doing.
 
 ## Make your own theme or add app support
 
-Creating a new theme or wiring an open-source app into Omarchy Live Themes takes
+Creating a new theme or wiring an open-source app into Dresscode takes
 minutes:
 
 - **One CLI (`tools/live-theme`):**

@@ -1,4 +1,4 @@
-/* Omarchy Live Themes runtime contract v1: {{ name }} ({{ mode }}).
+/* Dresscode runtime contract v1: {{ name }} ({{ mode }}).
    Generated from colors.toml by tools/theme-build.py. */
 :root {
   color-scheme: {{ color_scheme }};
