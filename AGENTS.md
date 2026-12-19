@@ -23,20 +23,22 @@ A theme is a folder, and it stays one.
 
 ## The bridge
 
-A theme never names an app, and an app never names a theme.
+The aim: a theme never names an app, and an app never names a theme.
 
 - A theme author writes general rules in `colors.toml`, and nothing for any
   one app.
 - An app does no work for any one theme. It listens through the kit it is
   built on (GTK, Qt, the web, the terminal), or reads `theme.json`.
-- This project translates the rules once for each kit, never once for each
-  app. [docs/theme-protocol.md](docs/theme-protocol.md) maps which listener
-  hears which rule. A gap in that map is work to do. A file written for one
-  app, here or in a theme's `overrides/`, is a debt.
+- This project translates the rules once for each kit.
+  [docs/theme-protocol.md](docs/theme-protocol.md) maps which listener hears
+  which rule, and a gap in that map is work to do.
+- A template for one app is a stopgap until that app listens for itself. A
+  file for one app inside a theme (`overrides/`, the dictation popup) is a
+  debt: a sign the rules could not say something.
 
-It is built for everyone's computer, not one laptop: small enough for Omarchy
-itself to take, and a theme with these rules is still a plain Omarchy theme
-without it.
+Design it as if for everyone's computer: small enough for Omarchy itself to
+take, with a theme that uses these rules still a plain Omarchy theme without
+them. Taking it to other machines stays the owner's call (below).
 
 ## Before building anything
 

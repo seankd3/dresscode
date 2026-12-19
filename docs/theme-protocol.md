@@ -9,25 +9,34 @@ per-theme code.
 
 A theme gives general rules in `colors.toml`. Each listener below hears them
 with no work for any one theme. "None" means the app's developer does nothing
-at all: the kit the app is built on listens for it.
+at all: the kit the app is built on listens for it. Lines are a color and a
+width.
 
 | Listener | The app's work | Colors | Corners | Lines | Depth | Lettering | Motion |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Every window's frame, glass and shadow (the engine) | none | yes | yes | yes | yes | | yes |
-| The bar, menus and notices (Omarchy's shell) | none | yes | yes | width | no | no | opening and closing |
-| GTK 4 and libadwaita apps | none | yes | yes | yes | yes | yes | no |
+| The bar, menus and notices (Omarchy's shell) | none | yes | yes | yes | no | no | no |
+| GTK 4 and libadwaita apps | none | yes | yes | yes | yes | Files only | no |
 | Terminal apps | none | yes | | | | | |
-| Omarchy's own Qt Quick apps (they read `colors.toml` and Hyprland's rounding) | none | yes | yes | no | no | no | no |
-| Qt Widgets apps (qtengine) | none | yes | no | no | no | no | no |
+| Omarchy's own Qt Quick apps | none new: the `Theme` every one of them carries reads `colors.toml` and Hyprland's rounding | yes | yes | no | no | no | no |
+| Qt Widgets apps (qtengine) | none | yes | no | color | no | no | no |
 | GTK 3 apps | none | light or dark | no | no | no | no | no |
 | Web pages and Electron apps, by the desktop's own settings | none | light or dark, no accent | no | no | no | no | no |
 | An app that reads `theme.css` or `theme.json` (sections 1 to 5) | ten lines, once | yes | yes | yes | yes | yes | yes |
-| VS Code, Helix, Claude Code, btop, Chrome's frame (section 6) | none, but a template here for each | yes | no | no | no | no | no |
-| Obsidian (section 6) | none, but a template here | yes | yes | yes | yes | yes | yes |
+| VS Code, Helix, Claude Code | none, but a template here for each | yes | no | color | no | no | no |
+| btop, Chrome's frame | none, but a file here for each | yes | no | no | no | no | no |
+| Obsidian | none, but a template here | yes | yes | yes | yes | yes | yes |
 | T3 Code | none, but a template here | yes | yes | yes | yes | no | yes |
 
 Read from the templates and a running desktop on 2026-12-19. Every "no" is a
-gap. The last three rows are the debt: one file for one app.
+gap. Three things narrow it further:
+
+- The engine draws only for a theme with a material, a lens or a
+  `backdrop.frag`, and the corners of the shell and of Omarchy's apps follow
+  what it sets. A theme with `radius` and nothing else gets no corners.
+- All of it needs this project installed. Stock Omarchy ignores the rules.
+- The rows that name an app are the debt, and so are the Files selectors in
+  `gtk.css` and each theme's own `overrides/` and dictation popup.
 
 ## 1. Where the files live and when to reload
 
