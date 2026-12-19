@@ -21,8 +21,8 @@ The [theme families](themes/families.toml) group related palettes and effects.
 
 | | |
 |---|---|
-| ![Jarvis](themes/jarvis/preview.jpg) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
-| ![Oblivion](themes/oblivion/preview.jpg) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
+| ![Jarvis](themes/jarvis/preview.png) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
+| ![Oblivion](themes/oblivion/preview.png) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
 | ![The Matrix](themes/the-matrix/preview.png) **The Matrix** | ![Roadster](themes/roadster/preview.png) **Roadster** (the 2026 Tesla Roadster's UI) |
 | ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | ![Nancy Grace Roman](themes/nancy-grace-roman/preview.png) **Nancy Grace Roman** (NASA Roman & JWST deep-space mosaics with twinkling starlight glass) |
 
@@ -30,9 +30,9 @@ The [theme families](themes/families.toml) group related palettes and effects.
 
 | | |
 |---|---|
-| ![Liquid Glass](themes/liquid-glass/preview.jpg) **Liquid Glass** (optical frosted crystal & chromatic rims) | ![Ferrofluid](themes/ferrofluid/preview.jpg) **Ferrofluid** (heavy black magnetic fluid that heaves toward nearby windows) |
-| ![Zen Pond](themes/zen-pond/preview.jpg) **Zen Pond** (a shallow-water pond over an ink-jade bed, with koi under the glass) | ![Optical Prism](themes/optical-prism/preview.jpg) **Optical Prism** (flint glass on an anodized optical bench) |
-| ![Drafting Table](themes/drafting-table/preview.jpg) **Drafting Table** (archival vellum and a non-photo-blue grid) | ![Tektronix](themes/tektronix/preview.jpg) **Tektronix** (an oscilloscope graticule in P31 phosphor) |
+| ![Liquid Glass](themes/liquid-glass/preview.png) **Liquid Glass** (optical frosted crystal & chromatic rims) | ![Ferrofluid](themes/ferrofluid/preview.png) **Ferrofluid** (heavy black magnetic fluid that heaves toward nearby windows) |
+| ![Zen Pond](themes/zen-pond/preview.png) **Zen Pond** (a shallow-water pond over an ink-jade bed, with koi under the glass) | ![Optical Prism](themes/optical-prism/preview.png) **Optical Prism** (flint glass on an anodized optical bench) |
+| ![Drafting Table](themes/drafting-table/preview.png) **Drafting Table** (archival vellum and a non-photo-blue grid) | ![Tektronix](themes/tektronix/preview.png) **Tektronix** (an oscilloscope graticule in P31 phosphor) |
 
 ## Upgraded stock Omarchy themes (24)
 

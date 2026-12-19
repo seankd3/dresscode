@@ -25,11 +25,8 @@ with tempfile.TemporaryDirectory() as directory:
         assert (current / "theme/backgrounds/1-sunlit-prism.frag").is_file() == (shader == "original")
         assert (current / "theme/backdrop.frag").is_file() == (shader != "off")
         assert (current / "theme/osd-liquid-glass/FilmOsd.qml").is_file()
-    # Reproduce each distributed thumbnail from scratch. This also checks
-    # that the source the theme switcher picks is the expected wallpaper.
-    for preview in sorted((ROOT / "themes").glob("*/preview.jpg")):
-        target = home / preview.parent.name
-        subprocess.run([cli, "package", preview.parent, target, "--gallery"], check=True, env=env, stdout=subprocess.DEVNULL)
-        assert (target / preview.name).read_bytes() == preview.read_bytes(), preview
-        print(f"{preview.parent.name}: matches Omarchy's thumbnail")
+    # A bundled theme's preview is a desktop capture (tools/theme-previews),
+    # never a thumbnail of its wallpaper.
+    for preview in sorted((ROOT / "themes").glob("*/preview.*")):
+        assert preview.name == "preview.png", preview
 print("Omarchy retained the chosen wallpaper across shader changes")

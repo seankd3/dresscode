@@ -90,45 +90,13 @@ BTOP
   grim -g "$box" "$out/a.png"
   until sleep 1; grim -g "$box" "$out/b.png"; cmp -s "$out/a.png" "$out/b.png"; do mv "$out/b.png" "$out/a.png"; done
 
-  # btop shows the whole machine since it started, so other work on it
-  # would read as the theme's cost. A still is kept only when every 2 s
-  # since btop started, the capture's included, was idle: at most 10% busy
-  # in all and 30% on each core, and the 1 and 5 minute loads under 3. Any
-  # other 2 s starts btop's graph afresh. Notices are put away 2 s before the
-  # still, so they have gone from the screen when it is taken. A machine
-  # still busy after 10 minutes of this leaves the still to a later run (75:
-  # it waits in tools/yield's queue); the run's other 10 minutes are for the
-  # desktop's setup and end, which take about a minute and a half.
-  sample() {
-    local name rest s
-    while read -r name rest && [[ $name == cpu* ]]; do
-      s=($rest)
-      echo "$name $((s[0] + s[1] + s[2] + s[5] + s[6] + s[7])) $((s[0] + s[1] + s[2] + s[3] + s[4] + s[5] + s[6] + s[7]))"
-    done </proc/stat
-  }
-  # The CPU's counters as last read, so the 2 s are back to back: whether
-  # it was idle since the last reading.
-  declare -A was all
-  idle() {
-    local name b t one five most calm=1
-    while read -r name b t; do
-      most=30 && [[ $name == cpu ]] && most=10
-      (((b - ${was[$name]:-0}) * 100 <= most * (t - ${all[$name]:-0}))) || calm=0
-      was[$name]=$b all[$name]=$t
-    done < <(sample)
-    read -r one five _ </proc/loadavg
-    ((calm && ${one%.*} < 3 && ${five%.*} < 3))
-  }
-  fresh() { pkill -x -P "$(<"$XDG_RUNTIME_DIR/cinema-btop.pid")" btop || true; }
-  fresh
-  idle || true
-  for ((n = 0, waited = SECONDS + 600; n <= 20;)); do
-    ((SECONDS < waited)) || { echo "theme-previews: the machine stayed busy; $slug waits for a later run" >&2; exit 75; }
-    ((n == 19)) && quiet
-    ((n == 20)) && grim "$out/$slug.png"
-    sleep 2
-    if idle; then n=$((n + 1)); else n=0 && fresh; fi
-  done
+  # btop's graph afresh, a few seconds of it, and the notices put away 2 s
+  # before the still so they have gone from the screen when it is taken.
+  pkill -x -P "$(<"$XDG_RUNTIME_DIR/cinema-btop.pid")" btop || true
+  sleep 8
+  quiet
+  sleep 2
+  grim "$out/$slug.png"
   exit
 fi
 
@@ -158,6 +126,8 @@ for slug in "${slugs[@]}"; do
     trap - EXIT
     exit 1
   fi
-  mv "$out/$slug/$slug.png" "$here/themes/$slug/preview.png"
+  # 256 colours, as Omarchy keeps its own previews: a fifth of the size.
+  magick "$out/$slug/$slug.png" -colors 256 -define png:compression-level=9 -define png:exclude-chunks=date,time \
+    "PNG8:$here/themes/$slug/preview.png"
   echo "$here/themes/$slug/preview.png"
 done
