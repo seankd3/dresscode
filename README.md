@@ -165,7 +165,7 @@ systemctl --user enable --now omarchy-cinema-wallpaper
 Run `~/omarchy-live-themes/install` for the theme collection, stock theme
 overlays, selector, app hooks and native Hyprland plugin. It targets Omarchy
 edge with Hyprland 0.57. CI builds the package on x86_64 and aarch64.
-At your next login, pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
+It starts at once. Pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
 
 Already installed a theme from the gallery? Cinema keeps its directory
 and your edits. That copy takes precedence over the bundled theme and
@@ -179,9 +179,9 @@ checkout to update Cinema's renderer, lenses and materials without refreshing
 the theme. Run `./install` for the full collection.
 For a package install, update the package and run `hyprctl cinema update`.
 
-The first install, the upgrade from the old single plugin, and a change
-to Hyprland or the bridge itself take effect at your next normal login.
-You can keep working until then. Hyprland upgrades trigger a background
+The first install takes effect at once. The upgrade from the old single
+plugin, and a change to Hyprland or the bridge itself, take effect at your
+next normal login. You can keep working until then. Hyprland upgrades trigger a background
 rebuild on a developer install. If that fails, rerun `./install --update-engine`
 to see why.
 
@@ -197,7 +197,7 @@ To keep Cinema off across updates, comment out its `dofile(...film.lua...)()`
 line in `~/.config/hypr/hyprland.lua` while logged out of Hyprland. On
 older installs, also comment out Cinema's `hl.plugin.load(...backdrop.so...)`
 line if present. Updates still install the files. To enable Cinema again,
-restore the `film.lua` line and run `./install` before logging in.
+restore the `film.lua` line. It starts at once, with no login.
 Editing these lines while the plugin is loaded can unload it mid-session.
 
 Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and

@@ -30,7 +30,7 @@ memory and fixed time step. This keeps the compositor unchanged.
 A theme stays a theme directory. A film theme adds **`backdrop.frag`**, a
 fragment shader written against `plugin/contract.glsl`, or names a **lens**
 (below) in its `colors.toml`, which the **backdrop plugin** draws; the plugin itself belongs to the session, not the theme (see
-"Loaded once a session").
+"Loaded by the config").
 
 The Hyprland bridge (`plugin/bridge.cpp`) calls the renderer (`plugin/main.cpp`). At the render stage after
 the wallpaper and before the bottom layers and windows, it draws the theme's
@@ -126,9 +126,11 @@ the theme, so one lens serves any theme; the four in `lenses/` came from
 Gruvbox (`oil-brushstrokes`), Kanagawa (`woodblock-sea`), Nord
 (`arctic-atmosphere`) and Tokyo Night (`nocturnal-twilight`).
 
-**Loaded once a session.** `film.lua` loads the bridge (`backdrop.so`)
-at startup and names it on every config reload. Unloading and reloading
-the plugin during a theme switch hung a desktop on 2026-10-28. The bridge
+**Loaded by the config.** `film.lua` names the bridge (`backdrop.so`) on
+every config load, so Hyprland loads it on the first load that names it, at
+startup or in a running session, and keeps it across theme switches. A theme
+never loads or unloads it: doing that during a theme switch hung a desktop
+on 2026-10-28. The bridge
 keeps the event listeners, command and window decorations for the session.
 It forwards each call to the active renderer. A theme without a film
 leaves it idle.
@@ -151,7 +153,7 @@ restore it. Unchanged glass keeps its compiled shaders, and an update on a
 stock theme leaves Hyprland's shaders alone. The local installer retains
 the previous files until the bridge accepts the update. On rejection, it
 restores the original inodes before the next theme refresh. Only a
-successful preparation retires the old timers, feed and GL resources and advances `engine_generation`. A new login starts at
+successful preparation retires the old timers, feed and GL resources and advances `engine_generation`. A newly loaded bridge starts at
 one. This is an in-process update of trusted code. A native crash or a
 GPU hang cannot be rolled back by the bridge.
 
@@ -368,7 +370,7 @@ install        the developer's install: the engine into ~/.local/lib/omarchy-cin
                (a new file, then renamed: Hyprland maps the old one), link each
                theme into ~/.config/omarchy/themes/<slug> (never over a real
                directory), add film.lua's line to the Hyprland config
-               (in a session too: it takes effect at the next login), and
+               (in a session too: it takes effect at once), and
                wire omarchy-cinema-rebuild.path to Hyprland's version.h
 ```
 
@@ -392,7 +394,7 @@ HUD widgets and data readouts; a full-screen post-process shader.
 
 ## Acceptance
 
-1. `./install` builds and links; after a login the plugin is loaded with no
+1. `./install` builds and links; the plugin is then loaded with no
    config errors, and `omarchy theme set jarvis` draws its backdrop.
 2. Dragging and resizing a window, workspace slides and focus changes: the
    backdrop follows in the same frame (by eye on the real machine).

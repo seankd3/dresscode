@@ -33,19 +33,11 @@ local engine = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
 local plugin = engine .. "/backdrop.so"
 
 return function()
--- The bridge loads only while Hyprland starts, when its first config loads
--- come before it knows any screen, and stays loaded on every load after: a
--- load into a running Hyprland once hung the desktop (2026-10-28), so an
--- initial install takes effect at the next login. A renderer update keeps
--- this bridge in place (hyprctl cinema update). Hyprland unloads a
--- plugin no config load names, so this runs for every theme.
-local loaded = false
-for _, p in ipairs(hl.get_loaded_plugins()) do
-  loaded = loaded or p.name == "backdrop"
-end
-if loaded or #hl.get_monitors() == 0 then
-  hl.plugin.load(plugin)
-end
+-- Every config load names the bridge, so Hyprland loads it on the first one
+-- that does, in a running session too, and keeps it: it unloads a plugin no
+-- config load names, so this runs for every theme. A renderer update keeps
+-- this bridge in place (hyprctl cinema update).
+hl.plugin.load(plugin)
 
 local colors, named = dofile(engine .. "/materials.lua")(theme)
 

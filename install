@@ -176,7 +176,7 @@ hypr=~/.config/hypr/hyprland.lua
 # else this checkout's, built and installed here. The Hyprland config runs
 # its film.lua just after Omarchy's defaults, where a theme's own hyprland.lua
 # runs, so a film theme holds no Lua, which `omarchy theme install` drops;
-# film.lua loads the plugin beside it, and only while Hyprland starts.
+# film.lua loads the plugin beside it, in a running session too.
 # Installs before it put the plugin's own line ahead of it.
 package_film='dofile("/usr/lib/omarchy-cinema/film.lua")()'
 local_film='dofile(os.getenv("HOME") .. "/.local/lib/omarchy-cinema/film.lua")()'
@@ -201,10 +201,10 @@ if [[ -z $remove ]] && ! grep -qx 'require("default.hypr.omarchy")' "$hypr"; the
   echo "$hypr does not load Omarchy's defaults as require(\"default.hypr.omarchy\"); add this line after them, then run install again: $film" >&2
   exit 1
 fi
-# The bridge loads and unloads only at a login. Hyprland reloads its config
-# whenever the file changes, and film.lua loads the plugin only while
-# Hyprland starts, so its line added in a session takes effect at the next
-# login. But Hyprland unloads a plugin no line loads any more, so the line is
+# Hyprland reloads its config whenever the file changes, and film.lua loads
+# the plugin on any load, so its line added in a session takes effect at
+# once. Hyprland also unloads a plugin no line loads any more, and an
+# uninstall takes the engine's files away before its line, so the line is
 # taken away only while no Hyprland of this user's runs (from a TTY): no
 # Hyprland process of the user's, nor its socket in the runtime directory,
 # which is a sandbox's own. With no Hyprland, theme switches are headless.
@@ -228,6 +228,7 @@ if [[ ${1:-} == --update-engine && $disabled == false ]] && ! grep -qxF "$film" 
   echo "Run ./install once to set up Cinema before updating the engine." >&2
   exit 1
 fi
+named() { grep -qxF -e "$film" -e "$plugin" "$hypr"; }
 # Validate the installed renderer before a config edit or a theme refresh
 # can make the current one reread new inputs. Package files belong to pacman.
 if [[ -z $remove ]]; then
@@ -237,10 +238,12 @@ if [[ -z $remove ]]; then
     make -s -C "$here/plugin"
     (
       cd "$here/plugin"
-      if $disabled; then export OMARCHY_THEME_HEADLESS=1; fi
+      # A first install's line goes in below, and its theme refresh loads
+      # the engine: until the config names it there is nothing to activate.
+      if $disabled || ! named; then export OMARCHY_THEME_HEADLESS=1; fi
       ./install-engine build "$engine" --activate
     )
-  elif ! $disabled; then
+  elif ! $disabled && named; then
     "$here/plugin/install-engine" --activate-only
   fi
 fi

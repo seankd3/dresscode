@@ -22,8 +22,9 @@ cat >"$tmp/bin/hyprctl" <<'SH'
 #!/bin/bash
 echo "$*" >>"$HOME/events"
 case $* in
-  "plugin list") [[ $REPLY == absent ]] || echo "Plugin backdrop by Cinema" ;;
+  "plugin list") [[ $REPLY == absent && ! -e $HOME/reloaded ]] || echo "Plugin backdrop by Cinema" ;;
   "cinema update") echo "$REPLY" ;;
+  reload) [[ $REPLY != absent || -n ${REFUSED:-} ]] || touch "$HOME/reloaded" ;;
   *) exit 15 ;;
 esac
 SH
@@ -67,7 +68,10 @@ if grep -q 'next login' "$tmp/message"; then exit 1; fi
 tail -1 "$tmp/disabled" >>"$tmp/original"
 cp "$tmp/original" "$config"
 commands=$'plugin list\ncinema update'
-check absent 0 "plugin list" 'next login'
+# With no bridge loaded, a reload loads the one the config names.
+check absent 0 $'plugin list\nreload\nplugin list' 'Cinema is on'
+rm "$tmp/reloaded"
+REFUSED=1 check absent 0 $'plugin list\nreload\nplugin list' 'did not start'
 check 'unknown request' 0 "$commands" 'next login'
 check 'rejected: different Hyprland or bridge' 0 "$commands" 'next login'
 cp "$root/lenses/still.frag" "$tmp/original.frag"

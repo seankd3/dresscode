@@ -2448,7 +2448,7 @@ void main() {
         g->time = time;
         readTheme();
         claimFadeouts();
-        if (generation == 1) // At login the renderer has no GL context yet.
+        if (generation == 1) // A bridge's first renderer loads with no GL context current.
             return true;
         if (g->source.empty())
             return g->films.empty();

@@ -7,6 +7,8 @@
 # `extra` to Lua for the config, if any.
 #
 #   nested_start     Hyprland up, the plugin loaded
+#   plugin_load      after engine_load=later: the plugin loaded into it
+#   plugin_unload    and unloaded from it again
 #   apply <dir>      a theme applied as a switch does, its glass shown
 #   cinema [filter]  `hyprctl cinema` (the plugin's state), through jq
 #   dispatch <lua>   a Hyprland dispatcher
@@ -54,6 +56,9 @@ nested_start() {
   if [[ ${wallpaper_only:-} != yes ]]; then
     make -s -C "$here/plugin" install ENGINE="$run/engine" >/dev/null
     load="hl.plugin.load(\"$run/engine/backdrop.so\")"
+    # engine_load=later: the engine is installed and the config does not
+    # name it yet; plugin_load names it in the running Hyprland.
+    if [[ ${engine_load:-} == later ]]; then later=$load load=""; fi
   fi
   ln -s "$run/stock" "$theme"
   # Only what draws a film: its plugin, Hyprland's blur in the shader the
@@ -81,8 +86,23 @@ EOF
     kill -0 "$hyprland" 2>/dev/null || fail "Hyprland did not start"
     sleep 0.05
   done
-  if [[ ${wallpaper_only:-} == yes ]]; then return; fi
+  if [[ ${wallpaper_only:-} == yes || -n ${later:-} ]]; then return; fi
   hyprctl plugin list | grep -q '^Plugin backdrop ' || fail "the plugin did not load"
+}
+
+# The config names the plugin from now on, as film.lua's line does when it
+# is added in a session, and Hyprland loads it on the reload. plugin_unload
+# takes the line away again, and Hyprland unloads the plugin.
+plugin_load() {
+  echo "$later" >>"$run/hyprland.lua"
+  hyprctl reload >/dev/null || fail "hyprctl reload failed"
+  hyprctl plugin list | grep -q '^Plugin backdrop ' || fail "the plugin did not load into the running Hyprland"
+}
+plugin_unload() {
+  grep -vxF "$later" "$run/hyprland.lua" >"$run/hyprland.lua.new"
+  mv "$run/hyprland.lua.new" "$run/hyprland.lua"
+  hyprctl reload >/dev/null || fail "hyprctl reload failed"
+  [[ $(hyprctl plugin list) == "no plugins loaded" ]] || fail "the plugin stayed in the running Hyprland"
 }
 
 # A read during a config reload can answer before the plugin's command is

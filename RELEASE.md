@@ -114,9 +114,9 @@ From then on `./install` leaves the package's engine alone and still links
 the themes and the rest; while `hyprland.lua` still loads the other engine,
 it stops without changing anything. On a fresh config `./install` adds the
 engine's line after Omarchy's defaults, in a session too: `film.lua` loads
-the plugin only while Hyprland starts, so the engine starts at the next
-login. An install's earlier plugin line goes once the engine's `film.lua`
-loads the plugin itself.
+the plugin on any config load, so the engine starts at once. An install's
+earlier plugin line goes once the engine's `film.lua` loads the plugin
+itself.
 
 **The pin, without blocking `omarchy update`.** An exact `hyprland=`
 dependency makes pacman stop a whole `omarchy update` when Omarchy ships a
