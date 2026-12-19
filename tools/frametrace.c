@@ -1,7 +1,7 @@
 // Preloaded into the hidden desktop's Hyprland (tools/hidden-desktop): each
 // time the backdrop plugin sets its backdrop program's `time`, it appends
 // "t <ns> <seconds>" to $FRAMETRACE (CLOCK_MONOTONIC), so the backdrop's time
-// in each frame can be read beside frameclock's commits (tools/smoothness).
+// in each frame can be read beside frameclock's commits.
 // The plugin itself is not changed: this watches the GL calls it makes.
 //
 // The backdrop's program is the one with the plugin's vertex `area` (which

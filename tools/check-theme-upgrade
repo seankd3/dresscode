@@ -51,9 +51,26 @@ for phase in install update; do
     old=~/.config/systemd/user/omarchy-cinema-agents.service
     echo old >"$old"
     printf 'made\t%s\t%s\n' "$old" "$(sha256sum <"$old" | cut -c 1-64)" >>~/.local/state/omarchy-cinema/record
+    # So do the picker's menu row and launcher, and the icon sets.
+    menu=~/.config/omarchy/extensions/omarchy-menu.jsonc
+    select=~/.local/share/omarchy-cinema/tools/select
+    mkdir -p "${menu%/*}" "${select%/*}" ~/.config/omarchy/icons ~/.local/share/omarchy-cinema/icons/glass
+    printf 'made\t%s\tdir\n' "${menu%/*}" >>~/.local/state/omarchy-cinema/record
+    printf '{\n}\n' >"$menu"
+    printf 'made\t%s\t%s\n' "$menu" "$(sha256sum <"$menu" | cut -c 1-64)" >>~/.local/state/omarchy-cinema/record
+    row='  "appearance.theme-shader": {"icon":"󰏘","label":"Theme + Shader","aliases":["shader","cinema"],"description":"Pick colors and wallpaper, then an effect","action":"omarchy-launch-tui --title=Cinema ~/.local/share/omarchy-cinema/tools/select"},'
+    printf '{\n%s\n}\n' "$row" >"$menu"
+    printf 'line\t%s\t%s\n' "$menu" "$row" >>~/.local/state/omarchy-cinema/record
+    echo old >"$select"
+    printf 'made\t%s\t%s\n' "$select" "$(sha256sum <"$select" | cut -c 1-64)" >>~/.local/state/omarchy-cinema/record
+    ln -s ~/.local/share/omarchy-cinema/icons/glass ~/.config/omarchy/icons/glass
+    printf 'link\t%s\t\n' ~/.config/omarchy/icons/glass >>~/.local/state/omarchy-cinema/record
   fi
   ./install
   [[ ! -e ~/.config/systemd/user/omarchy-cinema-agents.service ]]
+  if [[ $phase == update ]]; then
+    [[ $(<"$menu") == $'{\n}' && ! -e $select && ! -L ~/.config/omarchy/icons/glass && ! -e ~/.local/share/omarchy-cinema/icons ]]
+  fi
   preserved
   [[ -L $themes/wii ]]
   if [[ $phase == install ]]; then
@@ -103,7 +120,7 @@ else
 fi
 preserved
 [[ ! -e $state/record ]]
-[[ ! -L $themes/wii ]]
+[[ ! -L $themes/wii && ! -e ~/.config/omarchy/extensions/omarchy-menu.jsonc ]]
 if [[ -d ~/.local/share/omarchy-cinema ]]; then
   find ~/.local/share/omarchy-cinema -type f
   exit 1

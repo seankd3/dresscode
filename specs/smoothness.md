@@ -24,7 +24,7 @@ read or config change, a lock, a window going fullscreen, a monitor coming,
 going, sleeping or waking) settles it from one idle callback once Hyprland
 has finished the change; that callback also applies the glass.
 
-Measured with `tools/smoothness` (hidden desktop, frameclock's fixed 60 Hz
+Measured in the hidden desktop (frameclock's fixed 60 Hz
 vblank, frametrace logging each draw's `time`; judder is the RMS of each step
 minus one frame, jumps the steps over 1.5 frames), fit against the hidden
 desktop's CPU wait at a session's 11 ms/s: main 3.4 ms judder and 3.3% jumps,

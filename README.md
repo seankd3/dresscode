@@ -49,55 +49,10 @@ editor themes and skipping hardware-gated themes on non-matching machines), and
 - **Sci-fi, retro and atmospheric:** `lumon`, `retro-82`, `hackerman`, `starship`, `ethereal`
 - **Monochrome, obsidian and tactical:** `matte-black`, `vantablack`, `solitude`, `last-horizon`, `anduril-bluechip`
 
-## Mix a theme and a shader
+## Write your own
 
-Open **Appearance → Theme + Shader** or run `tools/live-theme select`.
-Up and down choose a palette and wallpaper. Left and right choose an effect.
-Enter reviews the pair. Press Y to apply or Esc to cancel. **Original** keeps
-the theme's own effect, including wallpaper-specific shaders. **Off** keeps
-the wallpaper and disables Cinema effects for that copy.
-
-The picker uses your installed copy of a bundled theme when available. It
-preserves the chosen wallpaper when you change the effect. Each distinct
-result gets its own folder under `~/.config/omarchy/themes/`. The source
-stays editable. If Cinema is not running, the selector renders a still. A
-deferred render never applies itself. The standard theme switcher still
-works as usual.
-
-```sh
-tools/live-theme list --json
-tools/live-theme check liquid-glass --shader zen-pond
-tools/live-theme preview liquid-glass --shader zen-pond
-tools/live-theme package liquid-glass ./pond-glass --shader zen-pond --gallery
-```
-
-**For agents** the [shader guide](docs/shaders.md) covers writing a theme,
-adding passes and exporting static, video and reactive versions. The
-[Afterglow example](examples/afterglow) combines two feedback passes, a
-texture, a surface and a frame.
-
-To upgrade only the picker, run `./install --selector-only`. It leaves the
-engine and the selected theme alone.
-
-## Material icon sets
-
-Three app icon sets that follow every theme: `glass` (a frosted squircle with
-a lens highlight and a lit rim), `hud` (a chamfered obsidian tile with a lit
-bevel and reticle ticks) and `porcelain` (a glazed ceramic tile with a silver
-lip). Each one lays every glyph of Omarchy's papercraft set, about 180 apps, in
-its tile. `./install` also tiles each installed app that papercraft does not
-draw, from that app's own SVG or PNG, so no app icon is left unstyled.
-
-The sets are Omarchy templates in its icon roles (`icon_main`, `icon_paper`,
-`icon_contrast` and the rest), so one set takes the colors of whichever theme
-is applied, including stock themes. `./install` puts them in
-`~/.config/omarchy/icons/`. Pick one in the icon set switcher, or with
-`omarchy icons set glass` (`hud`, `porcelain`, or `papercraft` to go back).
-
-`tools/live-theme icons build` writes them again after Omarchy adds icons or
-you install an app. `tools/live-theme icons list-gaps` lists the installed apps
-papercraft does not draw, with the icon each one has, as a starting point for a
-vector glyph sent upstream to Omarchy.
+The [shader guide](docs/shaders.md) covers writing a theme's shader,
+checking it and rendering it off screen.
 
 ## Install
 
@@ -122,10 +77,10 @@ The command leaves an existing theme alone. Keep the checkout while using
 the link. To remove the trial, switch to another theme and unlink only the
 link you created. You can also keep the link and install Cinema below.
 
-### Add motion, glass and the selector
+### Add motion and glass
 
 Run `~/omarchy-live-themes/install` for the theme collection, stock theme
-overlays, selector, app hooks and native Hyprland plugin. It targets Omarchy
+overlays, app hooks and native Hyprland plugin. It targets Omarchy
 edge with Hyprland 0.57.
 It starts at once. Pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
 

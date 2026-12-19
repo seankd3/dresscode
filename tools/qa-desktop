@@ -449,7 +449,7 @@ def ordered(res):
 
 def gpu_times(slugs):
     """One backdrop draw's GPU time per film, at 1920x1080 and 2880x1800,
-    the worse of the rest and drag moments, as tools/gpu-bench times it."""
+    the worse of the rest and drag moments."""
     import importlib.util
     import moderngl
     spec = importlib.util.spec_from_file_location("preview", ROOT / "tools/preview.py")

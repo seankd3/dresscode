@@ -26,8 +26,6 @@ import moderngl
 import numpy as np
 from PIL import Image
 
-import framework
-
 ROOT = Path(__file__).resolve().parent.parent
 LOGICAL = (2304, 1440)
 PIXELS = (2880, 1800)
@@ -69,7 +67,6 @@ def checked(make):
 moderngl.Context.framebuffer = checked(moderngl.Context.framebuffer)
 
 
-# gpu-bench can import several checkouts into one process.
 import importlib.util
 spec = importlib.util.spec_from_file_location("canvas", ROOT / "tools/canvas.py")
 canvas = importlib.util.module_from_spec(spec)
@@ -105,7 +102,7 @@ def film(theme):
                   if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png") and p.name != "omarchy.webp"), None)
     if image and image.with_suffix(".frag").is_file():
         return image.with_suffix(".frag").read_text()
-    return framework.compile_shader(framework.original(theme))
+    return Path(subprocess.run([ROOT / "tools/film", theme], capture_output=True, text=True, check=True).stdout.strip()).read_text()
 
 
 def framed(theme):
@@ -186,46 +183,6 @@ def answers(theme, t, out):
     path = out / f"{theme.name}-answers-{t:g}.png"
     sheet.save(path)
     return path
-
-
-def motion(theme, path, seconds, fps=30):
-    """Stream frames to the encoder, retaining one program and simulation."""
-    ctx = moderngl.create_standalone_context(backend="egl", require=330)
-    draw = scene(ctx, theme, 0, [], 0)
-    target = ctx.simple_framebuffer(PIXELS, components=4)
-    target.use()
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", "%dx%d" % PIXELS, "-r", str(fps), "-i", "-", "-vf", "vflip",
-               "-an", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-y", path]
-    try:
-        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-            for n in range(seconds * fps):
-                draw(n / fps)
-                encoder.stdin.write(target.read(components=3))
-        if encoder.returncode:
-            raise subprocess.CalledProcessError(encoder.returncode, command)
-    finally:
-        ctx.release()
-
-
-def benchmark(theme):
-    """Raw GPU timer samples for a backdrop and any field substeps."""
-    ctx = moderngl.create_standalone_context(backend="egl", require=330)
-    target = ctx.simple_framebuffer(PIXELS, components=4)
-    results = {}
-    for name, windows, focused, extra in storyboard():
-        draw = scene(ctx, theme, 12, windows, focused, **extra)
-        target.use()
-        draw()
-        samples = []
-        for n in range(1, 10):
-            query = ctx.query(time=True)
-            with query:
-                draw(12 + n / 60)
-            samples.append(query.elapsed / 1e6)
-        results[name] = {"median_ms": sorted(samples)[len(samples)//2], "samples_ms": samples}
-    ctx.release()
-    return results
 
 
 def main():

@@ -12,9 +12,9 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 case ${1:-} in
-  ""|--update-engine|--selector-only) remove="" ;;
+  ""|--update-engine) remove="" ;;
   --uninstall) remove=1 ;;
-  *) echo "usage: ./install [--update-engine | --selector-only | --uninstall]" >&2; exit 2 ;;
+  *) echo "usage: ./install [--update-engine | --uninstall]" >&2; exit 2 ;;
 esac
 
 # What is this install's own: its engine, every link into this checkout's
@@ -86,18 +86,6 @@ take_line() {
   fi
   rewrite "$1" "$c"
 }
-install_selector() {
-  [[ -z $remove ]] || return 0
-  local launcher=~/.local/share/omarchy-cinema/tools/select menu=~/.config/omarchy/extensions/omarchy-menu.jsonc entry
-  printf '#!/bin/bash\nexec %q select\n' "$here/tools/live-theme" | made "$launcher" 755
-  ours "$launcher" || return 0
-  entry='  "appearance.theme-shader": {"icon":"󰏘","label":"Theme + Shader","aliases":["shader","cinema"],"description":"Pick colors and wallpaper, then an effect","action":"omarchy-launch-tui --title=Cinema ~/.local/share/omarchy-cinema/tools/select"},'
-  if [[ ! -e $menu && ! -L $menu ]]; then made "$menu" <<<$'{\n}'; fi
-  if [[ -f $menu ]] && ! grep -qF '"appearance.theme-shader"' "$menu" && grep -qx '{' "$menu"; then
-    put_line "$(readlink -f "$menu")" "$entry" '{'
-  fi
-}
-if [[ ${1:-} == --selector-only ]]; then install_selector; exit 0; fi
 
 hypr=~/.config/hypr/hyprland.lua
 # The engine this session loads, one of two: the package's once it is
@@ -202,8 +190,9 @@ fi
 # A link never replaces a real directory or file. Each time it takes a path,
 # what was there (nothing, or a link elsewhere: another clone's film, one the
 # user put there since) is recorded, and comes back when that link goes.
-# This install's links point into its themes/ and its icon sets, and
-# Omarchy-Cinema at the applied theme's folder icons.
+# This install's links point into its themes/ and Omarchy-Cinema at the
+# applied theme's folder icons. Earlier installs also linked icon sets of
+# their own (in $iconsets), and those links go below.
 icons=$HOME/.local/state/omarchy/current/theme/icons cinema=$HOME/.local/share/icons/Omarchy-Cinema
 iconsets=$HOME/.local/share/omarchy-cinema/icons
 mine() { [[ -L $1 && ( $(readlink "$1") == "$here/themes/"* || $(readlink "$1") == "$iconsets/"* || ( $1 == "$cinema" && $(readlink "$1") == "$icons" ) ) ]]; }
@@ -246,13 +235,6 @@ if [[ -z $remove ]]; then
       echo "skipped $slug: no colors.toml, or no backdrop.frag, lens or material" >&2
       continue
     fi
-    # Modular sources require a compiled export. Never link raw includes
-    # into the compositor or rewrite the author's copy.
-    if [[ -e $theme/frame.frag || -e $theme/surface.frag || -d $theme/passes || -d $theme/assets ]] ||
-        grep -qsE '^[[:space:]]*#include' "$theme/backdrop.frag"; then
-      echo "skipped modular $slug: tools/live-theme package $theme $dest" >&2
-      continue
-    fi
     python3 "$here/tools/theme-build.py" "$theme" >/dev/null
     python3 "$here/tools/folders.py" "$theme" >/dev/null
     # A film's dictation popup lives in its own osd-<slug>/ subdirectory so
@@ -267,32 +249,16 @@ if [[ -z $remove ]]; then
   done
 fi
 
-# The material icon sets (tools/icon-sets.py): every papercraft glyph, and
-# every installed app's own icon that has none, in a glass, HUD or porcelain
-# tile. They are templates, so `omarchy icons set glass` draws them in
-# whichever theme is applied. They are written into this install's own
-# directory, rebuilt whole each run, and linked as Omarchy's user sets; a set
-# of the user's own of the same name stays theirs.
-if [[ -z $remove ]]; then
-  dirs ~/.local/share/omarchy-cinema
-  dirs ~/.config/omarchy/icons
-  python3 "$here/tools/icon-sets.py" --out "$iconsets" --fill-gaps >/dev/null
-  for iconset in glass hud porcelain; do
-    if [[ -e ~/.config/omarchy/icons/$iconset && ! -L ~/.config/omarchy/icons/$iconset ]]; then
-      echo "skipped the $iconset icon set: ~/.config/omarchy/icons/$iconset is the user's own" >&2
-    else
-      link "$iconsets/$iconset" ~/.config/omarchy/icons/"$iconset"
-    fi
-  done
-else
-  rm -rf "$iconsets"
-fi
+# The material icon sets earlier installs wrote are gone: their files here,
+# and their links in ~/.config/omarchy/icons below, as links this run did not
+# make.
+rm -rf "$iconsets"
 
 # A link of this install's that this run did not make is a film that left
 # the checkout or is no longer whole, a film's icons as installs before
-# Omarchy-Cinema linked them, or, for the uninstall, any of them: it goes, so
-# Omarchy's theme list and GTK's icon themes show only the films, and what
-# the link took the place of comes back.
+# Omarchy-Cinema linked them, an icon set, or, for the uninstall, any of
+# them: it goes, so Omarchy's theme list and GTK's icon themes show only the
+# films, and what the link took the place of comes back.
 displaced() {
   if [[ -f $state/record ]]; then
     awk -F '\t' -v path="$1" '$1 == "link" && $2 == path { s = $3 } END { print s }' "$state/record"
@@ -307,7 +273,7 @@ done
 
 # An icon set of this install's in use when it goes would draw nothing:
 # Omarchy's papercraft comes back.
-if [[ -n $remove ]] && iconset=$(omarchy-icons-current --id 2>/dev/null) &&
+if iconset=$(omarchy-icons-current --id 2>/dev/null) &&
   [[ $iconset =~ ^(glass|hud|porcelain)$ && ! -d ~/.config/omarchy/icons/$iconset ]]; then
   omarchy-icons-set papercraft
   echo "applied the papercraft icons in place of $iconset" >&2
@@ -435,6 +401,13 @@ for unit in ~/.config/systemd/user/omarchy-cinema-{wallpaper,agents}.service; do
 done
 if ours ~/.local/share/omarchy-cinema/tools/wallpaper; then rm ~/.local/share/omarchy-cinema/tools/wallpaper; fi
 
+# The Theme + Shader picker earlier installs added: its row in Omarchy's menu
+# comes out as it went in, and its launcher goes while it is as written.
+menu=$(readlink -f ~/.config/omarchy/extensions/omarchy-menu.jsonc || true)
+row='  "appearance.theme-shader": {"icon":"󰏘","label":"Theme + Shader","aliases":["shader","cinema"],"description":"Pick colors and wallpaper, then an effect","action":"omarchy-launch-tui --title=Cinema ~/.local/share/omarchy-cinema/tools/select"},'
+if [[ -f $menu ]] && grep -qxF "$row" "$menu"; then take_line "$menu" "$row"; fi
+if ours ~/.local/share/omarchy-cinema/tools/select; then rm ~/.local/share/omarchy-cinema/tools/select; fi
+
 # A Hyprland update rebuilds this checkout's engine (plugin/rebuild): a path
 # unit watches the version file the Makefile names the headers by, and its
 # service builds at idle priority and says to log in again. The package's
@@ -513,8 +486,6 @@ builder=~/.local/share/omarchy-cinema/tools/theme-build.py
 exec python3 -B "$builder" --contract "$theme" >/dev/null
 EOF
 fi
-
-install_selector
 
 # Foot is glass under a film too: Hyprland blurs, and so turns to glass,
 # only a window whose background is see-through, and foot asks for blur
