@@ -1,0 +1,73 @@
+#!/bin/bash
+# Inspect a bare, plugin-free compositor with its own home and socket.
+set -euo pipefail
+wallpaper_only=yes
+wallpaper_scale=1.6
+here=$(cd "$(dirname "$0")/.." && pwd)
+python=$(uv run --no-build --python /usr/bin/python3 --script "$here/tools/wallpaper.py" --check)
+source "$here/tools/nested.bash"
+nested_start
+WAYLAND_DISPLAY=$(basename "$(find "$run" -name 'wayland-*' -type s | head -1)")
+[[ $WAYLAND_DISPLAY == wayland-* && -S $run/$WAYLAND_DISPLAY ]]
+export WAYLAND_DISPLAY GDK_BACKEND=wayland GTK_A11Y=none GDK_SCALE=2 GSK_RENDERER=gl
+package() {
+  "$here/tools/live-theme" package liquid-glass "$run/$1" --shader "$2" --wallpaper 1-sunlit-prism.png
+}
+package mix zen-pond
+package off off
+choose() {
+  ln -sfn "$1" "$theme"
+  ln -sfn "$2" "${theme%/*}/background"
+}
+choose "$here/themes/jade-horse" /usr/share/omarchy/themes/jade-horse/backgrounds/01-mountain-horses.webp
+"$python" "$here/tools/wallpaper.py" >"$run/client.log" 2>&1 &
+supervisor=$!
+cleanup() {
+  kill "$supervisor" 2>/dev/null || true
+  cat "$run/client.log"
+  stop
+}
+trap cleanup EXIT
+moving() {
+  for i in {1..60}; do
+    [[ $(grep -c ': first frame' "$run/client.log" || :) == "$1" ]] && break
+    sleep 0.1
+  done
+  [[ $(grep -c ': first frame' "$run/client.log" || :) == "$1" ]]
+  sleep 1.0
+  hyprctl layers -j | jq -e '[.[].levels["1"][] | select(.namespace == "cinema-wallpaper")] | length == 1'
+  grim "$run/a.png"
+  sleep 0.75
+  grim "$run/b.png"
+  "$python" - "$run" <<'PY'
+import sys
+from PIL import Image,ImageChops
+a,b = [Image.open(f"{sys.argv[1]}/{name}.png").convert("RGB") for name in ("a","b")]
+# Exclude Hyprland's startup notification.
+diff=ImageChops.difference(a,b).crop((0, 100, a.width, a.height)).convert("L")
+changed = sum(diff.histogram()[3:])
+print(changed, "pixels changed by at least 3 levels below the top 100 rows")
+assert changed > a.width * a.height * .02
+PY
+}
+moving 1
+if [[ -n ${1:-} ]]; then cp "$run/b.png" "$1/jade.png"; fi
+choose "$run/mix" "$run/mix/backgrounds/1-sunlit-prism.png"
+moving 2
+if [[ -n ${1:-} ]]; then cp "$run/b.png" "$1/mix.png"; fi
+# A broken film must drop back to the ordinary desktop. Recover on edit.
+cp "$run/mix/backdrop.frag" "$run/good"
+printf '\ninvalid shader\n' >>"$run/mix/backdrop.frag"
+for i in {1..60}; do
+  grep -q "renderer exited" "$run/client.log" && break
+  sleep 0.1
+done
+grep -q "renderer exited" "$run/client.log"
+hyprctl layers -j | jq -e '[.[].levels["1"][] | select(.namespace == "cinema-wallpaper")] | length == 0'
+mv "$run/good" "$run/mix/backdrop.frag"
+moving 3
+choose "$run/off" "$run/off/backgrounds/1-sunlit-prism.png"
+sleep 1.4
+hyprctl layers -j | jq -e '[.[].levels["1"][] | select(.namespace == "cinema-wallpaper")] | length == 0'
+kill -0 "$supervisor"
+echo "Jade Horse, Liquid Glass with Zen Pond, then Off"
