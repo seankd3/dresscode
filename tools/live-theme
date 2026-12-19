@@ -6,7 +6,7 @@
 #   tools/live-theme build [theme-dir...]
 #   tools/live-theme check [slug-or-dir...]
 #   tools/live-theme check-app <css-file> [theme-dir]
-#   tools/live-theme preview <theme-dir> [seconds...|--answers]
+#   tools/live-theme preview <slug-or-dir> [seconds...|--answers]
 #   tools/live-theme osd <theme-dir>
 set -euo pipefail
 
@@ -216,7 +216,9 @@ case "$cmd" in
     fi
     echo "$css: OK" ;;
   preview)
-    exec uv run -q "$here/tools/preview.py" "$@" ;;
+    theme=${1:?usage: live-theme preview <slug-or-dir> [seconds...|--answers]}
+    [[ $theme == */* ]] || theme=$here/themes/$theme
+    exec uv run -q "$here/tools/preview.py" "$theme" "${@:2}" ;;
   osd)
     exec "$here/tools/osd-preview" "$@" ;;
   help | -h | --help)
