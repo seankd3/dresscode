@@ -21,7 +21,8 @@ bwrap --die-with-parent --unshare-all --ro-bind /usr /usr --ro-bind /etc /etc \
 current=~/.local/state/omarchy/current
 themes=~/.config/omarchy/themes
 mkdir -p ~/.config/hypr "$current"
-echo 'require("default.hypr.omarchy")' >~/.config/hypr/hyprland.lua
+config=~/.config/hypr/hyprland.lua
+echo 'require("default.hypr.omarchy")' >"$config"
 omarchy theme install /omarchy-optical-prism-theme
 prism=$themes/optical-prism
 echo '# local edit' >>"$prism/colors.toml"
@@ -45,6 +46,11 @@ for phase in install update; do
   preserved
   [[ -L $themes/wii ]]
   if [[ $phase == install ]]; then
+    # Reproduce a desktop where the user disabled Cinema before an OS update.
+    grep -q '^dofile(.*omarchy-cinema/film.lua' "$config"
+    sed -i '/^dofile(.*omarchy-cinema\/film.lua/s/^/  -- /' "$config"
+    grep -q '^  -- dofile(' "$config"
+    cp "$config" /tmp/disabled.lua
     [[ ! -e $voice ]]
   elif [[ -f $voice ]]; then
     [[ $(voxtype --config "$voice" config get osd.style) == '~/.local/state/omarchy/current/theme' ]]
@@ -54,6 +60,11 @@ for phase in install update; do
   fi
   echo "$phase kept the standalone theme and linked the collection"
 done
+cmp /tmp/disabled.lua "$config"
+./install --update-engine
+cmp /tmp/disabled.lua "$config"
+# Restore the active line before checking removal of the original install.
+sed -i 's/^  -- dofile(/dofile(/' "$config"
 state=~/.local/state/omarchy-cinema
 mkdir -p "$state/versions"
 echo '{"files":{}}' >"$state/versions/optical-prism.jsonl"

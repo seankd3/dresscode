@@ -105,14 +105,16 @@ hypr=~/.config/hypr/hyprland.lua
 # runs, so a film theme holds no Lua, which `omarchy theme install` drops;
 # film.lua loads the plugin beside it, and only while Hyprland starts.
 # Installs before it put the plugin's own line ahead of it.
+package_film='dofile("/usr/lib/omarchy-cinema/film.lua")()'
+local_film='dofile(os.getenv("HOME") .. "/.local/lib/omarchy-cinema/film.lua")()'
 if [[ -e /usr/lib/omarchy-cinema/backdrop.so ]]; then
   engine=/usr/lib/omarchy-cinema
-  film='dofile("/usr/lib/omarchy-cinema/film.lua")()'
+  film=$package_film
   plugin='hl.plugin.load("/usr/lib/omarchy-cinema/backdrop.so")'
   other=.local/lib/omarchy-cinema/
 else
   engine=~/.local/lib/omarchy-cinema
-  film='dofile(os.getenv("HOME") .. "/.local/lib/omarchy-cinema/film.lua")()'
+  film=$local_film
   plugin='hl.plugin.load(os.getenv("HOME") .. "/.local/lib/omarchy-cinema/backdrop.so")'
   other=/usr/lib/omarchy-cinema/
 fi
@@ -141,18 +143,31 @@ if [[ -n $remove ]] && grep -qxF -e "$film" -e "$plugin" "$hypr" && running; the
   echo "$hypr loads the engine; while Hyprland runs, taking that line away would unload it at once. Log out, then run ./install --uninstall from a TTY" >&2
   exit 1
 fi
-if [[ ${1:-} == --update-engine ]] && ! grep -qxF "$film" "$hypr"; then
+# Omarchy also runs this installer after an OS update. Preserve an explicit
+# opt-out, including when the package and developer install trade places.
+disabled=false
+if ! grep -qxF -e "$film" -e "$plugin" "$hypr" &&
+   sed -n '/^[[:space:]]*--/{s/^[[:space:]]*--[[:space:]]*//;s/[[:space:]]*$//;p;}' "$hypr" |
+     grep -Fx -e "$package_film" -e "$local_film" >/dev/null; then
+  disabled=true
+fi
+if [[ ${1:-} == --update-engine && $disabled == false ]] && ! grep -qxF "$film" "$hypr"; then
   echo "Run ./install once to set up Cinema before updating the engine." >&2
   exit 1
 fi
 # Validate the installed renderer before a config edit or a theme refresh
 # can make the current one reread new inputs. Package files belong to pacman.
 if [[ -z $remove ]]; then
+  if $disabled; then echo "Cinema stays disabled in $hypr." >&2; fi
   if [[ $other == /usr/lib/omarchy-cinema/ ]]; then
     dirs "$engine"
     make -s -C "$here/plugin"
-    (cd "$here/plugin" && ./install-engine build "$engine" --activate)
-  else
+    (
+      cd "$here/plugin"
+      if $disabled; then export OMARCHY_THEME_HEADLESS=1; fi
+      ./install-engine build "$engine" --activate
+    )
+  elif ! $disabled; then
     "$here/plugin/install-engine" --activate-only
   fi
 fi
@@ -162,7 +177,7 @@ if [[ ${1:-} == --update-engine ]]; then exit 0; fi
 # once, so it goes in only while no Hyprland of the user's runs.
 lines=("$film")
 grep -q 'hl.plugin.load' "$engine/film.lua" 2>/dev/null || lines=("$plugin" "$film")
-if [[ -z $remove && ${#lines[@]} == 2 ]] && ! grep -qxF "$plugin" "$hypr" && running; then
+if [[ -z $remove && $disabled == false && ${#lines[@]} == 2 ]] && ! grep -qxF "$plugin" "$hypr" && running; then
   echo "$hypr does not load the engine yet, and this engine's film.lua does not load it either; while Hyprland runs its line would load it at once. Log out, run install from a TTY, then log in." >&2
   exit 1
 fi
@@ -171,7 +186,7 @@ fi
 # defaults, the plugin's first, and a plugin line it no longer needs goes:
 # the reload that follows finds the plugin loaded, and film.lua keeps it.
 target=$(readlink -f "$hypr")
-if [[ -z $remove ]]; then
+if [[ -z $remove && $disabled == false ]]; then
   for (( i = ${#lines[@]} - 1; i >= 0; i-- )); do
     grep -qxF "${lines[i]}" "$target" || put_line "$target" "${lines[i]}" 'require("default.hypr.omarchy")'
   done

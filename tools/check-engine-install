@@ -53,6 +53,19 @@ check() {
   cmp "$tmp/original" "$config"
   [[ ! -e $tmp/.config/omarchy ]]
 }
+# A commented startup line is an explicit opt-out, even on an OS update.
+# Building is still allowed, contacting the live compositor is not.
+sed -i '2s/^/-- /' "$config"
+cp "$config" "$tmp/disabled"
+: >"$tmp/events"
+REPLY=ok "$root/install" --update-engine >"$tmp/message" 2>&1
+cmp "$tmp/disabled" "$config"
+[[ $(cat "$tmp/events") == "${build%$'\n'}" ]]
+grep -q 'stays disabled' "$tmp/message"
+if grep -q 'next login' "$tmp/message"; then exit 1; fi
+# An active line takes precedence over an outdated comment.
+tail -1 "$tmp/disabled" >>"$tmp/original"
+cp "$tmp/original" "$config"
 commands=$'plugin list\ncinema update'
 check absent 0 "plugin list" 'next login'
 check 'unknown request' 0 "$commands" 'next login'
