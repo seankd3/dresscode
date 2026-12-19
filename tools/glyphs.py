@@ -4,7 +4,7 @@
 """Writes a theme's glyphs.png, the lettering its backdrop draws text in: the
 95 printable ASCII characters (32 to 126) in a 16 by 6 grid of equal cells,
 white on clear, in reading order. The backdrop plugin loads it with the theme
-and the contract's glyph() draws from it (specs/agent-rain.md).
+and the contract's glyph() draws from it.
 
     uv run tools/glyphs.py <theme-dir> [--font FILE] [--mirror] [--cell WxH]
 

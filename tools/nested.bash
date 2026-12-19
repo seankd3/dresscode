@@ -14,12 +14,8 @@
 #   dispatch <lua>   a Hyprland dispatcher
 #   fail <why>       exits 1 with Hyprland's log
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-if [[ ${wallpaper_only:-} == yes ]]; then
-  make -s -C "$here/tools" build/frameclock build/frametrace.so
-else
-  make -s -C "$here/plugin"
-  make -s -C "$here/tools"
-fi
+make -s -C "$here/plugin"
+make -s -C "$here/tools"
 "$here/tools/yield" --within 1280x800 || { (($? == 1)) && exec "$here/tools/yield" "$0" "$@"; exit 75; }
 
 # A short path: a socket's path holds at most 107 bytes, and Hyprland's is
@@ -53,18 +49,16 @@ frames=$run/frames.log
 nested_start() {
   mkdir -p "$run/stock" "${theme%/*}"
   local load=""
-  if [[ ${wallpaper_only:-} != yes ]]; then
-    make -s -C "$here/plugin" install ENGINE="$run/engine" >/dev/null
-    load="hl.plugin.load(\"$run/engine/backdrop.so\")"
-    # engine_load=later: the engine is installed and the config does not
-    # name it yet; plugin_load names it in the running Hyprland.
-    if [[ ${engine_load:-} == later ]]; then later=$load load=""; fi
-  fi
+  make -s -C "$here/plugin" install ENGINE="$run/engine" >/dev/null
+  load="hl.plugin.load(\"$run/engine/backdrop.so\")"
+  # engine_load=later: the engine is installed and the config does not
+  # name it yet; plugin_load names it in the running Hyprland.
+  if [[ ${engine_load:-} == later ]]; then later=$load load=""; fi
   ln -s "$run/stock" "$theme"
   # Only what draws a film: its plugin, Hyprland's blur in the shader the
   # glass patches, and the screen frameclock gives.
   cat >"$run/hyprland.lua" <<EOF
-hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x0", scale = ${wallpaper_scale:-1} })
+hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x0", scale = 1 })
 hl.config({
   render = { use_shader_blur_blend = true },
   cursor = { invisible = true },
@@ -86,7 +80,7 @@ EOF
     kill -0 "$hyprland" 2>/dev/null || fail "Hyprland did not start"
     sleep 0.05
   done
-  if [[ ${wallpaper_only:-} == yes || -n ${later:-} ]]; then return; fi
+  if [[ -n ${later:-} ]]; then return; fi
   hyprctl plugin list | grep -q '^Plugin backdrop ' || fail "the plugin did not load"
 }
 

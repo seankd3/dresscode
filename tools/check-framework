@@ -137,42 +137,4 @@ with tempfile.TemporaryDirectory() as tmp:
     assert menu.read_text().count("appearance.theme-shader") == 1
     assert '"mine": {}' in menu.read_text()
     assert not (home / ".config/hypr").exists()
-    # Install the standalone wallpaper twice, without touching Hyprland.
-    for command, body in {
-        "uv": 'test "$1" = run && test "${!#}" = --check',
-        "systemctl": 'echo "$*" >>"$HOME/service"',
-        "hyprctl": 'exit 0',
-    }.items():
-        stub = home / command
-        stub.write_text("#!/bin/bash\n" + body + "\n")
-        stub.chmod(0o755)
-    unit = home / ".config/systemd/user/omarchy-cinema-wallpaper.service"
-    run(ROOT / "install", "--wallpaper-only")
-    first = record.read_bytes()
-    run(ROOT / "install", "--wallpaper-only")
-    assert record.read_bytes() == first
-    assert "After=graphical-session.target" in unit.read_text()
-    assert "enable omarchy-cinema-wallpaper.service" in (home / "service").read_text()
-    assert not (home / ".config/hypr").exists()
-    run("python3", "-c", "import sys; sys.path.insert(0,'tools'); import compose; assert compose.live_backend() == 'Live wallpaper'")
-    unit.write_text("edited")
-    run(ROOT / "install", "--wallpaper-only", ok=False)
-    assert unit.read_text() == "edited"
-    run("python3", "-c", """
-import sys
-sys.path.insert(0, "tools")
-import wallpaper
-m = dict(name="one", width=1280, height=800, scale=1.6, transform=0,
-         activeWorkspace={"id": 1}, dpmsStatus=True, disabled=False)
-assert wallpaper.visible([m], [])
-assert not wallpaper.visible([m], [{"id":1, "hasfullscreen":True}])
-assert not wallpaper.visible([dict(m, dpmsStatus=False)], [])
-assert not wallpaper.visible([dict(m, solitaryBlockedBy=["LOCK"])], [])
-import shutil
-wallpaper.THEME.mkdir(exist_ok=True)
-shutil.copyfile("lenses/still.frag", wallpaper.THEME/"backdrop.frag")
-assert wallpaper.inputs() is None
-shutil.copyfile("themes/jade-horse/backdrop.frag", wallpaper.THEME/"backdrop.frag")
-assert wallpaper.inputs()[1] == wallpaper.THEME/"backdrop.frag"
-""")
-print("Framework, shader precedence, trust, saved copies, selector and wallpaper service passed")
+print("Framework, shader precedence, trust, saved copies and selector passed")
