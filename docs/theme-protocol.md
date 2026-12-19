@@ -5,10 +5,34 @@ automatically inherits every Omarchy theme's full look (colors, glass-safe
 solid surfaces, radii, borders, elevation, and label typography) without
 per-theme code.
 
+## Who hears what
+
+A theme gives general rules in `colors.toml`. Each listener below hears them
+with no work for any one theme. "None" means the app's developer does nothing
+at all: the kit the app is built on listens for it.
+
+| Listener | The app's work | Colors | Corners | Lines | Depth | Lettering | Motion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Every window's frame, glass and shadow (the engine) | none | yes | yes | yes | yes | | yes |
+| The bar, menus and notices (Omarchy's shell) | none | yes | yes | width | no | no | opening and closing |
+| GTK 4 and libadwaita apps | none | yes | yes | yes | yes | yes | no |
+| Terminal apps | none | yes | | | | | |
+| Omarchy's own Qt Quick apps (they read `colors.toml` and Hyprland's rounding) | none | yes | yes | no | no | no | no |
+| Qt Widgets apps (qtengine) | none | yes | no | no | no | no | no |
+| GTK 3 apps | none | light or dark | no | no | no | no | no |
+| Web pages and Electron apps, by the desktop's own settings | none | light or dark, no accent | no | no | no | no | no |
+| An app that reads `theme.css` or `theme.json` (sections 1 to 5) | ten lines, once | yes | yes | yes | yes | yes | yes |
+| VS Code, Helix, Claude Code, btop, Chrome's frame (section 6) | none, but a template here for each | yes | no | no | no | no | no |
+| Obsidian (section 6) | none, but a template here | yes | yes | yes | yes | yes | yes |
+| T3 Code | none, but a template here | yes | yes | yes | yes | no | yes |
+
+Read from the templates and a running desktop on 2026-12-19. Every "no" is a
+gap. The last three rows are the debt: one file for one app.
+
 ## 1. Where the files live and when to reload
 
-Omarchy writes two generated files on every theme switch (for live themes and
-stock themes alike):
+This project's theme-set hook writes two generated files on every theme
+switch (for live themes and stock themes alike):
 
 - `~/.local/state/omarchy/current/theme/theme.css` (CSS custom properties + `color-scheme`)
 - `~/.local/state/omarchy/current/theme/theme.json` (identical values as JSON)

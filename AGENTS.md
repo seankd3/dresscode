@@ -21,6 +21,23 @@ A theme is a folder, and it stays one.
 - The engine (`plugin/`, `film.lua`, `materials/`, `lenses/`) draws it.
   [SPEC.md](SPEC.md) says how.
 
+## The bridge
+
+A theme never names an app, and an app never names a theme.
+
+- A theme author writes general rules in `colors.toml`, and nothing for any
+  one app.
+- An app does no work for any one theme. It listens through the kit it is
+  built on (GTK, Qt, the web, the terminal), or reads `theme.json`.
+- This project translates the rules once for each kit, never once for each
+  app. [docs/theme-protocol.md](docs/theme-protocol.md) maps which listener
+  hears which rule. A gap in that map is work to do. A file written for one
+  app, here or in a theme's `overrides/`, is a debt.
+
+It is built for everyone's computer, not one laptop: small enough for Omarchy
+itself to take, and a theme with these rules is still a plain Omarchy theme
+without it.
+
 ## Before building anything
 
 Name which of these the change does:
