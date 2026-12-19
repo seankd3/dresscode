@@ -1,0 +1,105 @@
+#!/bin/bash
+# A gallery install followed by Cinema, an update and removal. Run on
+# Omarchy with the same build dependencies as ./install. No live session.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+repo=omarchy-optical-prism-theme
+# The theme as its own repo, the way `omarchy theme install <url>` clones one.
+mkdir "$tmp/$repo"
+git archive HEAD:themes/optical-prism | tar -x -C "$tmp/$repo"
+git -C "$tmp/$repo" init -q -b main
+git -C "$tmp/$repo" add -A
+git -C "$tmp/$repo" -c user.name=Test -c user.email=test@example.invalid -c commit.gpgsign=false commit -q -m "Optical Prism"
+
+# Give the installer a writable copy of the checkout and an empty home.
+bwrap --die-with-parent --unshare-all --ro-bind /usr /usr --ro-bind /etc /etc \
+  --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib /lib64 \
+  --dev /dev --proc /proc --tmpfs /tmp --dir /run/user/"$UID" --dir "$HOME" \
+  --overlay-src "$PWD" --tmp-overlay /src --chdir /src --ro-bind "$tmp/$repo" "/$repo" \
+  --clearenv --setenv HOME "$HOME" --setenv USER "$USER" --setenv LOGNAME "$USER" \
+  --setenv PATH /usr/share/omarchy/bin:/usr/bin --setenv LANG C.UTF-8 \
+  --setenv XDG_RUNTIME_DIR "/run/user/$UID" --setenv OMARCHY_PATH /usr/share/omarchy \
+  --setenv OMARCHY_THEME_HEADLESS 1 bash -eu -o pipefail <<'SH'
+current=~/.local/state/omarchy/current
+themes=~/.config/omarchy/themes
+mkdir -p ~/.config/hypr "$current"
+config=~/.config/hypr/hyprland.lua
+echo 'require("default.hypr.omarchy")' >"$config"
+omarchy theme install /omarchy-optical-prism-theme
+prism=$themes/optical-prism
+echo '# local edit' >>"$prism/colors.toml"
+cp "$prism/colors.toml" /tmp/expected
+
+preserved() {
+  [[ -d $prism/.git && ! -L $prism && $(<"$current/theme.name") == optical-prism ]]
+  cmp /tmp/expected "$prism/colors.toml"
+  cmp /tmp/expected "$current/theme/colors.toml"
+  cmp "$prism/backdrop.frag" "$current/theme/backdrop.frag"
+}
+voice=~/.config/voxtype/config.toml
+other=~/alternate/voxtype/config.toml
+for phase in install update; do
+  if [[ $phase == update && -d /usr/share/voxtype/quickshell ]]; then
+    mkdir -p "${voice%/*}"
+    printf '[osd]\nplugin_path = ""\n' >"$voice"
+    original=$(voxtype --config "$voice" config get osd.style)
+  fi
+  ./install
+  preserved
+  [[ -L $themes/wii ]]
+  if [[ $phase == install ]]; then
+    # Reproduce a desktop where the user disabled Cinema before an OS update.
+    grep -q '^dofile(.*omarchy-cinema/film.lua' "$config"
+    sed -i '/^dofile(.*omarchy-cinema\/film.lua/s/^/  -- /' "$config"
+    grep -q '^  -- dofile(' "$config"
+    cp "$config" /tmp/disabled.lua
+    [[ ! -e $voice ]]
+  elif [[ -f $voice ]]; then
+    [[ $(voxtype --config "$voice" config get osd.style) == '~/.local/state/omarchy/current/theme' ]]
+    grep -Fxq 'plugin_path = ""' "$voice"
+    install -Dm644 "$voice" "$other"
+    cp "$voice" /tmp/installed.toml
+  fi
+  echo "$phase kept the standalone theme and linked the collection"
+done
+cmp /tmp/disabled.lua "$config"
+./install --update-engine
+cmp /tmp/disabled.lua "$config"
+# Restore the active line before checking removal of the original install.
+sed -i 's/^  -- dofile(/dofile(/' "$config"
+state=~/.local/state/omarchy-cinema
+if [[ -f $voice ]]; then
+  # An unreadable setting is not a user edit. Retry from a session whose
+  # configuration directory points at a different profile.
+  echo '[invalid' >"$voice"
+  ./install --uninstall
+  grep -q 'osd.style' "$state/record"
+  printf '[osd]\nfrontend = "bad-value"\n' >"$voice"
+  ./install --uninstall
+  grep -q 'osd.style' "$state/record"
+  cp /tmp/installed.toml "$voice"
+  XDG_CONFIG_HOME=~/alternate ./install --uninstall
+  cmp /tmp/installed.toml "$other"
+  [[ $(voxtype --config "$voice" config get osd.style) == "$original" ]]
+  [[ ! -e $state/record ]]
+  # Older records had no profile path. A failed retry must not invent one.
+  cp /tmp/installed.toml "$voice"
+  mkdir -p "$state"
+  printf 'setting\tosd.style\t\t~/.local/state/omarchy/current/theme\n' >"$state/record"
+  XDG_CONFIG_HOME=~/missing ./install --uninstall
+  ./install --uninstall
+  [[ $(voxtype --config "$voice" config get osd.style) == "$original" ]]
+else
+  ./install --uninstall
+fi
+preserved
+[[ ! -e $state/record ]]
+[[ ! -L $themes/wii ]]
+if [[ -d ~/.local/share/omarchy-cinema ]]; then
+  find ~/.local/share/omarchy-cinema -type f
+  exit 1
+fi
+echo "uninstall removed the collection and kept Optical Prism selected"
+SH

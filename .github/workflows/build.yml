@@ -30,3 +30,11 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libegl-mesa0 libgl1-mesa-dri
       - uses: astral-sh/setup-uv@v6
       - run: tools/frost-check
+  # The engine builds against the Hyprland Omarchy edge ships. Each Hyprland
+  # comes to edge before stable, so one that breaks the engine fails here
+  # first.
+  engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/src" -e CHANNEL=edge archlinux:base /src/.github/engine

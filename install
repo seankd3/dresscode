@@ -658,7 +658,7 @@ if [[ -n $remove && -f $state/record ]]; then
     rm "$state/left"
     echo "Voxtype settings still need restoring. Check the user config and run ./install --uninstall again ($state/record)." >&2
   else
-    # Saved versions and the benchmark queue also live here.
+    # The benchmark queue also lives here.
     rm "$state/record" "$state/left"
     rmdir "$state" 2>/dev/null || true
   fi

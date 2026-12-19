@@ -77,7 +77,7 @@ adding passes and exporting static, video and reactive versions. The
 texture, a surface and a frame.
 
 To upgrade only the picker, run `./install --selector-only`. It leaves the
-engine, the selected theme and saved versions alone.
+engine and the selected theme alone.
 
 ## Material icon sets
 
@@ -207,7 +207,7 @@ Log out, and from the console (step 2):
 `~/omarchy-live-themes/install --uninstall`. It takes away what the install added
 and only that, keeps what you changed since, and puts back the Voxtype settings
 it changed. An overlaid stock theme returns to its stock appearance.
-A separately installed theme stays selected. Saved versions remain in `~/.local/state/omarchy-cinema/versions/`. If removing Cinema also
+A separately installed theme stays selected. If removing Cinema also
 removes the selected theme, Omarchy switches to Tokyo Night.
 
 ## Materials
@@ -253,9 +253,6 @@ minutes:
   documents `~/.local/state/omarchy/current/theme/theme.css` and `theme.json`
   with 10-line integration recipes for Electron/Web/Tailwind, GTK4, Qt/QML, and
   TUIs.
-
-The second line of `backdrop.frag` names the theme, up to its first colon or
-full stop: `// Tron Legacy: the Grid. ...`.
 
 `tools/live-theme preview <theme-dir>` renders the shader off screen.
 Larger jobs wait for an idle desktop

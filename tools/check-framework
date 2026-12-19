@@ -125,17 +125,15 @@ with tempfile.TemporaryDirectory() as tmp:
     last = (home / "events").read_text().splitlines()[-1]
     assert not (home / ".config/omarchy/themes" / last / "backdrop.frag").exists()
     # Installing the selector twice changes nothing the second time, and
-    # keeps the user's menu entries and saved versions.
+    # keeps the user's menu entries.
     menu = home / ".config/omarchy/extensions/omarchy-menu.jsonc"
     menu.parent.mkdir()
     menu.write_text('{\n  "mine": {}\n}')
-    history = state / "versions/test"
-    history.mkdir(parents=True)
     record = state / "record"
     run(ROOT / "install", "--selector-only")
     once = record.read_bytes()
     run(ROOT / "install", "--selector-only")
-    assert once == record.read_bytes() and history.is_dir()
+    assert once == record.read_bytes()
     assert menu.read_text().count("appearance.theme-shader") == 1
     assert '"mine": {}' in menu.read_text()
     assert not (home / ".config/hypr").exists()
