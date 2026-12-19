@@ -69,6 +69,16 @@ with tempfile.TemporaryDirectory() as tmp:
     run(CLI, "apply", source, "--shader", "off", "--trust", ok=False)
     assert (installed / "mine").exists() and len((home / "events").read_text().splitlines()) == 1
     assert original == (source / "colors.toml").read_bytes()
+    for item in ("colors.toml", "backgrounds/a.png", "backgrounds", "overrides", "glyphs.png", "backdrop.frag"):
+        path = source / item
+        backup = home / "saved"
+        if path.exists():
+            path.rename(backup)
+        path.symlink_to(home / "events")
+        assert not json.loads(run(CLI, "check", source, "--json", ok=False))["ok"]
+        path.unlink()
+        if backup.exists():
+            backup.rename(path)
     for arg in ("missing", "../bad", "missing.frag"):
         assert not json.loads(run(CLI, "check", source, "--shader", arg, "--json", ok=False))["ok"]
     bad = home / "bad"
@@ -77,6 +87,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "exceed" in run(CLI, "check", bad, "--json", ok=False)
     (bad / "passes/extra.frag").write_text("// scale 1/2\n")
     assert "scale" in run(CLI, "check", bad, "--json", ok=False)
+    # Same base, changed effect. Omarchy must not advance to the next image.
+    current = home / ".local/state/omarchy/current"
+    current.mkdir(parents=True)
+    (current / "theme.name").write_text("plain")
+    second = source / "backgrounds/b.png"
+    shutil.copyfile(pic, second)
+    (current / "background").symlink_to(second)
+    run(CLI, "apply", source, "--shader", "still", "--trust")
+    last = (home / "events").read_text().splitlines()[-1]
+    chosen = home / ".config/omarchy/themes" / last / "backgrounds"
+    assert [p.name for p in chosen.iterdir()] == ["b.png"]
     # The migration is idempotent. The last recorded hash owns a file,
     # even if a hand edit today matches an older release.
     panel = home / ".config/omarchy/plugins/cinema.studio"

@@ -276,6 +276,13 @@ if [[ -z $remove ]]; then
       echo "skipped $slug: no colors.toml, or no backdrop.frag, lens or material" >&2
       continue
     fi
+    # Modular sources require a compiled export. Never link raw includes
+    # into the compositor or rewrite the author's copy.
+    if [[ -e $theme/frame.frag || -e $theme/surface.frag || -d $theme/passes || -d $theme/assets ]] ||
+        grep -qsE '^[[:space:]]*#include' "$theme/backdrop.frag"; then
+      echo "skipped modular $slug: tools/live-theme package $theme $dest" >&2
+      continue
+    fi
     python3 "$here/tools/theme-build.py" "$theme" >/dev/null
     python3 "$here/tools/folders.py" "$theme" >/dev/null
     # A film's dictation popup lives in its own osd-<slug>/ subdirectory so

@@ -42,8 +42,9 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 tree=$stage/$src
-git -C "$here" archive "$commit" "$src" tools/{theme-build,materials,folders}.py \
+git -C "$here" archive "$commit" "$src" tools/{theme-build,materials,folders,framework,texture}.py shaders plugin/contract.glsl \
   templates materials osd/FilmOsd.qml LICENSE | tar -x -C "$stage"
+python3 "$stage/tools/framework.py" "$tree"
 if [[ -f $tree/voxtype-osd.toml && -d $tree/osd-$slug ]]; then
   cp "$stage/osd/FilmOsd.qml" "$tree/osd-$slug/"
 fi
@@ -59,7 +60,9 @@ repo=https://github.com/seankd3/omarchy-live-themes
 play=https://seankd3.github.io/omarchy-live-themes/play
 {
   echo "# ${film:-$slug}"
-  if [[ -f $tree/preview.png ]]; then printf '\n![%s](preview.png)\n' "${film:-$slug}"; fi
+  for preview in preview.png preview.jpg; do
+    if [[ -f $tree/$preview ]]; then printf '\n![%s](%s)\n' "${film:-$slug}" "$preview"; break; fi
+  done
   cat <<EOF
 
 $about

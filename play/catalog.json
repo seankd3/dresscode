@@ -6,39 +6,39 @@
     "drafting-table": {
       "image": "0-drafting-table.webp",
       "glyphs": true,
-      "preview": true
+      "preview": "preview.jpg"
     },
     "ethereal": {},
     "evangelion": {
       "image": "0-at-field.png",
-      "preview": true
+      "preview": "preview.png"
     },
     "everforest": {
       "image": "00-misty-pines.png",
       "sibling": "00-misty-pines.frag",
-      "preview": true
+      "preview": "preview.png"
     },
     "ferrofluid": {
       "image": "0-ferrofluid.webp",
-      "preview": true
+      "preview": "preview.jpg"
     },
     "flexoki-light": {},
     "gruvbox": {
-      "preview": true
+      "preview": "preview.png"
     },
     "hackerman": {},
     "jade-horse": {},
     "jarvis": {
       "image": "0-jarvis.png",
-      "preview": true
+      "preview": "preview.jpg"
     },
     "kanagawa": {
-      "preview": true
+      "preview": "preview.png"
     },
     "last-horizon": {},
     "liquid-glass": {
       "image": "0-liquid-glass.png",
-      "preview": true
+      "preview": "preview.jpg"
     },
     "lumon": {},
     "lupine": {},
@@ -46,24 +46,24 @@
     "miasma": {},
     "nancy-grace-roman": {
       "image": "01-roman-carina-nebula.jpg",
-      "preview": true
+      "preview": "preview.png"
     },
     "nord": {
-      "preview": true
+      "preview": "preview.png"
     },
     "oblivion": {
       "image": "0-tower.png",
-      "preview": true
+      "preview": "preview.jpg"
     },
     "optical-prism": {
       "image": "0-optical-prism.webp",
-      "preview": true
+      "preview": "preview.jpg"
     },
     "retro-82": {},
     "ristretto": {},
     "roadster": {
       "image": "0-grid-floor.png",
-      "preview": true
+      "preview": "preview.png"
     },
     "rose-pine": {},
     "solitude": {},
@@ -71,29 +71,29 @@
     "tektronix": {
       "image": "0-tektronix.webp",
       "glyphs": true,
-      "preview": true
+      "preview": "preview.jpg"
     },
     "the-matrix": {
       "image": "0-rain.png",
       "glyphs": true,
-      "preview": true
+      "preview": "preview.png"
     },
     "tokyo-night": {
-      "preview": true
+      "preview": "preview.png"
     },
     "tron-legacy": {
       "image": "0-grid.png",
-      "preview": true
+      "preview": "preview.png"
     },
     "vantablack": {},
     "white": {},
     "wii": {
       "image": "0-wii-menu.png",
-      "preview": true
+      "preview": "preview.png"
     },
     "zen-pond": {
       "image": "0-zen-pond.webp",
-      "preview": true
+      "preview": "preview.jpg"
     }
   },
   "shaders": {

@@ -174,6 +174,10 @@ async function filmSource(base, { settings, named }) {
   const lens = /^[a-z0-9-]+$/.test(all.at(-1)?.[1] ?? "") ? all.at(-1)[1] : "";
   const still = lens || named ? [LENSES + "still.frag"] : [];
   for (const url of [...(lens ? [LENSES + lens + ".frag"] : []), base + "backdrop.frag", ...still]) {
+    if (url === base + "backdrop.frag") {
+      const slug = bundled.get(new URL(base, location.href).href);
+      if (catalog.themes[slug]?.compiled) return catalog.themes[slug].compiled;
+    }
     try { return await text(url); } catch {}
   }
   throw new Error("no backdrop.frag, lens or material");
@@ -204,7 +208,7 @@ async function loadFilm(base) {
       source = info?.sibling ? await text(base + "backgrounds/" + info.sibling) : await filmSource(base, settings);
     } else {
       const path = catalog.shaders[shader];
-      source = await text("../" + path);
+      source = catalog.themes[shader]?.compiled || await text("../" + path);
       letters = catalog.themes[shader]?.glyphs ? themeBase(shader) + "glyphs.png" : null;
       settings.settings = settings.settings.replace(/^\s*(rest_fps|reach)\s*=.*$/gm, "");
       if (shader === "off") {
@@ -213,7 +217,7 @@ async function loadFilm(base) {
       } else if (path.startsWith("themes/")) {
         const donor = await settingsOf(themeBase(shader), await text(themeBase(shader) + "colors.toml"));
         settings.settings += "\n" + (donor.settings.match(/^\s*reach\s*=.*$/gm) || []).join("\n");
-        source = source.replace(/\bvec4\s+backdrop\s*\(/, "vec4 cinemaEffect(") + "\n" + await text("../shaders/mix.glsl");
+        source = source.replace(/\bvec4\s+backdrop\s*\((?![\s\S]*\bvec4\s+backdrop\s*\()/, "vec4 cinemaEffect(") + "\n" + await text("../shaders/mix.glsl");
       }
     }
     const [glyphs, wallpaper] = await Promise.all([image(letters), image(info?.image && base + "backgrounds/" + info.image)]);
@@ -293,13 +297,14 @@ function build() {
   for (let i = 0; i < words.length; i++) chars[i] = words.charCodeAt(i);
   if (feedTex) gl.deleteTexture(feedTex);
   feedTex = texture(128, 128, gl.R8, gl.RED, gl.UNSIGNED_BYTE, chars, gl.NEAREST);
+  for (const texture of apps.values()) gl.deleteTexture(texture);
   apps.clear();
   wake();
 }
 
 // ---- The desktop: windows as Hyprland moves them
 
-let size = [1, 1], scale = 1, tiled = true;
+let size = [1, 1], scale = 1;
 const layoutGap = (s = size) => Math.max(12, Math.round(Math.min(...s) * 64 / 1440));
 function clampRect([x, y, rw, rh], s = size, pad = 0) {
   const maxW = Math.max(1, s[0] - 2 * pad);
@@ -336,7 +341,6 @@ function open(rect, title) {
 }
 function close(w) {
   if (w.closed) return;
-  tiled = false;
   w.closed = now();
   impulse(w, Scene.CLOSE, 1);
   const rest = order.filter(id => id !== w.id && !byId(id).closed);
@@ -363,23 +367,7 @@ function arrange() {
   canvas.height = Math.round(next[1] * scale);
   size = next;
   const gap = layoutGap(next);
-  if (first) {
-    Scene.layout(size, BAR, gap).forEach((r, i) => open(r, ["Terminal", "Files", "Editor"][i]));
-    focusOn(windows[0]);
-    impulses = [];
-    tiled = true;
-    return;
-  }
-  if (tiled) {
-    const rects = Scene.layout(size, BAR, gap);
-    windows.forEach((w, i) => {
-      if (!rects[i]) return;
-      w.rect = rects[i];
-      w.at = rects[i].slice(0, 2);
-      w.velocity = [0, 0];
-      w.moving = false;
-    });
-  } else {
+  if (!first) {
     const sx = next[0] / Math.max(1, prev[0]);
     const sy = Math.max(1, next[1] - BAR) / Math.max(1, prev[1] - BAR);
     for (const w of windows) {
@@ -433,7 +421,7 @@ function scene(t, empty) {
   const index = new Map(shown.map((w, i) => [w.id, i]));
   const focused = index.has(focusedId) ? index.get(focusedId) : -1;
   const target = focused >= 0 ? shown[focused].rect : [size[0] * 0.3, size[1] * 0.3, size[0] * 0.4, size[1] * 0.4];
-  if (focus.source !== focusedId) {
+  if (!focus.from || focus.source !== focusedId) {
     focus.from = focus.drawn || target;
     focus.alphaFrom = focus.alpha || 0;
     focus.moved = focus.source === null && !focus.drawn ? t - 1 : t;
@@ -492,7 +480,7 @@ function targets(target) {
 
 // A window's contents: the theme's background, a sidebar in its
 // dark_background, a title and lines of text in its foreground and muted
-// colours, as tools/preview.py draws them.
+// colours. This interactive scene is never a picker thumbnail.
 function app(w) {
   const [pw, ph] = [Math.max(1, Math.round(w.rect[2] * scale)), Math.max(1, Math.round(w.rect[3] * scale))];
   const key = `${w.id} ${pw} ${ph}`;
@@ -503,25 +491,22 @@ function app(w) {
   x.fillStyle = css("background");
   x.fillRect(0, 0, pw, ph);
   x.scale(scale, scale);
-  const side = w.rect[2] >= 180 ? Math.round(w.rect[2] / 4) : 0;
-  if (side) {
-    x.fillStyle = css(film.palette.dark_background ? "dark_background" : "background");
-    x.fillRect(0, 0, side, w.rect[3]);
-  }
   x.fillStyle = css("foreground");
   x.font = "600 13px ui-monospace, monospace";
-  x.fillText(w.title, side + 18, 26);
+  x.fillText(w.title, 16, 26);
   x.fillText("×", w.rect[2] - 24, 26);
-  for (let row = 0; row < 6; row++) {
-    const y = 48 + row * 30;
-    if (y + 18 > w.rect[3]) break;
-    if (side > 40) {
-      x.fillStyle = css(row % 2 ? "muted" : "foreground");
-      x.fillRect(14, y, Math.max(8, side - 28 - 12 * (row % 3)), 9);
-    }
-    x.fillStyle = css(row % 3 === 2 ? "muted" : "foreground");
-    x.fillRect(side + 18, y, Math.max(16, (w.rect[2] - side) * (0.75 - 0.08 * (row % 3)) - 18), 9);
-  }
+  x.font = "12px ui-monospace, monospace";
+  const roles = ["accent", "foreground", "muted", "red", "green", "blue"];
+  roles.forEach((role, row) => {
+    if (!film.palette[role]) return;
+    const y = 48 + row * 26;
+    const hex = film.palette[role].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+    x.fillStyle = css(role);
+    x.fillRect(16, y, 14, 14);
+    x.fillStyle = css("foreground");
+    x.fillText(role, 42, y + 11);
+    if (w.rect[2] > 196) x.fillText("#" + hex, w.rect[2] - 74, y + 11);
+  });
   const t = texture(pw, ph, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
   apps.set(key, t);
   return t;
@@ -661,7 +646,7 @@ function render(t, target = { fb: null, width: canvas.width, height: canvas.heig
     }
   });
   // The bar, on the top layer, frosted from the same frost.
-  glassBox(bar(), [0, 0, size[0], BAR], 0.999);
+  if (windows.length) glassBox(bar(), [0, 0, size[0], BAR], 0.999);
 }
 
 let barTex = null, barKey = "";
@@ -728,20 +713,18 @@ canvas.addEventListener("pointermove", e => {
   const p = at(e), dx = p[0] - drag.from[0], dy = p[1] - drag.from[1];
   if (!drag.moved && Math.hypot(dx, dy) < 3) return;
   drag.moved = true;
-  tiled = false;
   drag.w.rect = clampRect([drag.rect[0] + dx, drag.rect[1] + dy, drag.rect[2], drag.rect[3]], size, 0);
 });
 const endDrag = () => { drag = null; };
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
 $("open").onclick = () => {
-  tiled = false;
   const gap = layoutGap(), narrow = Scene.isNarrow(size), n = windows.length;
   const w = Math.round(size[0] * (narrow ? 0.82 : 0.36));
   const h = Math.round(size[1] * (narrow ? 0.32 : 0.42));
   const x = narrow ? gap + (n * 19) % Math.max(1, size[0] - w - 2 * gap) : size[0] * 0.2 + (n * 37) % Math.max(1, size[0] * 0.4);
   const y = narrow ? BAR + gap + (n * 29) % Math.max(1, size[1] - BAR - h - 2 * gap) : BAR + 40 + (n * 29) % Math.max(1, size[1] * 0.3);
-  open(clampRect([x, y, w, h], size, gap), "Window " + nextId);
+  open(clampRect([x, y, w, h], size, gap), "Palette " + nextId);
 };
 const hold = on => { speaking = on; };
 $("speak").onpointerdown = e => { capture($("speak"), e.pointerId); hold(true); };
@@ -811,20 +794,20 @@ function card(f) {
     $("url").value = f.href ?? new URL(f.base, location.href).href;
     loadFilm(f.base);
   };
-  b.append(Object.assign(document.createElement("img"), { src: f.base + "preview.png", alt: "", loading: "lazy" }), span);
+  b.append(Object.assign(document.createElement("img"), { src: f.base + (f.preview || "preview.png"), alt: "", loading: "lazy" }), span);
   span.textContent = "…";
   li.append(b);
   $("films").append(li);
-  return text(f.base + "colors.toml").then(colors => settingsOf(f.base, colors)).then(s => filmSource(f.base, s)).then(source => { span.textContent = nameOf(source); }, () => li.remove());
+  return text(f.base + "colors.toml").then(colors => settingsOf(f.base, colors)).then(s => filmSource(f.base, s)).then(source => { span.textContent = f.slug ? title(f.slug) : nameOf(source); }, () => li.remove());
 }
 
 async function lists() {
-  // This repo's films first, as the README's table shows them, from the same
+  // This repo's films first, from the same
   // commit and origin as the page and its contract. A standalone export may
   // lag behind or not exist. Only use its name to skip duplicates by topic.
   const owner = REPO.split("/")[0];
   const ours = Object.keys(catalog.themes).map(slug => ({ slug, repo: `${owner}/omarchy-${slug}-theme` }));
-  const shown = ours.filter(f => catalog.themes[f.slug].preview).map(f => card({base: themeBase(f.slug)}));
+  const shown = ours.filter(f => catalog.themes[f.slug].preview).map(f => card({slug: f.slug, base: themeBase(f.slug), preview: catalog.themes[f.slug].preview}));
   try {
     const seen = new Set([REPO, ...ours.map(f => f.repo)]);
     for (const topic of ["omarchy-live-theme", "omarchy-cinema"]) {

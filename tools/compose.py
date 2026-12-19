@@ -4,8 +4,8 @@
 """Choose a palette and wallpaper independently from the shader."""
 import argparse
 import curses
-import json
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -14,15 +14,25 @@ import sys
 import tempfile
 from pathlib import Path
 
-from framework import ROOT, HEADER, backgrounds, shaders, stage, themes
+from thumbnails import thumbnail
+from framework import ROOT, HEADER, STOCK, backgrounds, shaders, stage, themes
 
 TOOLS = ROOT / "tools"
 
 
-def select(screen):
-    """Navigation never triggers a write or a theme switch."""
-    curses.curs_set(0)
-    rows, cols = list(themes()), list(shaders())
+def desktop_themes():
+    bases = themes()
+    for name in list(bases):
+        override = Path.home() / ".config/omarchy/themes" / name
+        if (override / "colors.toml").is_file():
+            bases[name] = override
+        elif (STOCK / name / "hardware").exists() and shutil.which("omarchy-theme-available"):
+            if subprocess.run(["omarchy-theme-available", name]).returncode:
+                del bases[name]
+    return bases
+
+
+def selection():
     current = Path.home() / ".local/state/omarchy/current/theme.name"
     active = current.read_text().strip() if current.is_file() else ""
     saved = Path.home() / ".local/state/omarchy/current/theme/cinema.json"
@@ -35,8 +45,33 @@ def select(screen):
         except (ValueError, OSError):
             pass
     active = choice.get("theme", active)
+    return active, choice.get("shader", "original"), choice.get("wallpaper")
+
+
+def wallpaper_for(theme):
+    state = Path.home() / ".local/state/omarchy"
+    active, _, base_image = selection()
+    images = backgrounds(theme)
+    current = state / "current/background"
+    remembered = state / "theme-backgrounds" / theme.name
+    if active == theme.name and current.is_file():
+        name = current.resolve().name
+        if name not in images and isinstance(base_image, str):
+            name = base_image
+    elif remembered.is_file():
+        name = Path(remembered.read_text().strip()).name
+    else:
+        name = None
+    return name if name in images else next(iter(images), None)
+
+
+def select(screen, bases, live):
+    """Navigation never triggers a write or a theme switch."""
+    curses.curs_set(0)
+    rows, cols = list(bases), list(shaders())
+    active, effect, _ = selection()
     row = rows.index(active) if active in rows else 0
-    col = cols.index(choice["shader"]) if choice.get("shader") in cols else 0
+    col = cols.index(effect) if effect in cols else 0
     confirm = False
     while True:
         h, w = screen.getmaxyx()
@@ -52,7 +87,7 @@ def select(screen):
             style = curses.A_REVERSE if offset == 0 else curses.A_DIM
             line(y, 1, f" {rows[(row+offset)%len(rows)]:26} ", style)
             line(y, 31, f" {cols[(col+offset)%len(cols)]:26} ", style)
-        line(h-4, 1, "Wallpaper and colors stay with the theme.")
+        line(h-4, 1, "Live Cinema effects" if live else "Cinema is off. Effects will render as a still.")
         line(h-3, 1, "Trust this pair and apply?  y / n" if confirm else "Enter review    Esc cancel", curses.A_BOLD)
         screen.refresh()
         key = screen.getch()
@@ -89,11 +124,13 @@ def apply(folder):
     parent = Path.home() / ".config/omarchy/themes"
     parent.mkdir(parents=True, exist_ok=True)
     target = parent / name
-    if target.exists() or target.is_symlink():
+    if target.is_symlink():
+        raise ValueError(f"refusing linked destination {target}")
+    if target.exists():
         import filecmp
         expected = {p.relative_to(folder) for p in folder.rglob("*")}
         actual = {p.relative_to(target) for p in target.rglob("*")}
-        if (target.is_symlink() or expected != actual or
+        if (expected != actual or
             any((target / p).is_symlink() or (folder / p).is_dir() != (target / p).is_dir() or
                 ((folder / p).is_file() and not filecmp.cmp(folder / p, target / p, shallow=False)) for p in expected)):
             raise ValueError(f"preserving changed theme {target}")
@@ -105,11 +142,50 @@ def apply(folder):
     return target
 
 
+def include_popup(theme, folder):
+    # QML executes code. Only include popups from the trusted
+    # project, never from an imported theme or effect.
+    bundled = themes().get(theme.name)
+    if bundled and bundled.resolve() == theme.resolve():
+        osd = "osd-" + theme.name
+        popup = bundled / osd / "VoxtypeOsd.qml"
+        config = bundled / "voxtype-osd.toml"
+        if popup.is_file() and config.is_file() and not any(p.is_symlink() for p in (bundled, popup.parent, popup, config)):
+            (folder / osd).mkdir()
+            shutil.copyfile(config, folder / config.name)
+            shutil.copyfile(popup, folder / osd / popup.name)
+            shutil.copyfile(ROOT / "osd/FilmOsd.qml", folder / osd / "FilmOsd.qml")
+
+
+def activate(folder, opts):
+    (folder / "cinema.json").write_text(json.dumps({"theme": folder.name, "shader": Path(opts.shader).name, "wallpaper": opts.wallpaper}))
+    return apply(folder)
+
+
+def bake(theme, opts):
+    # Only the renderer can enter the queue. A late completion can never
+    # change the user's desktop. Give the queued export a durable destination.
+    cache = Path.home() / ".cache/omarchy-cinema/renders"
+    cache.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(dir=cache))
+    folder = directory / theme.name
+    args = [TOOLS / "live-theme", "package", theme, folder, "--shader", opts.shader, "--mode", opts.mode, "--json"]
+    if opts.wallpaper:
+        args += ["--wallpaper", opts.wallpaper]
+    result = subprocess.run(args, text=True, capture_output=True)
+    if result.returncode == 75:
+        raise ValueError(f"desktop unchanged. Render queued at {folder}")
+    try:
+        if result.returncode:
+            raise ValueError(result.stdout.strip() or result.stderr.strip())
+        return activate(folder, opts)
+    finally:
+        shutil.rmtree(directory)
+
+
 def package(folder, opts, gpu):
     bg = folder / "backgrounds"
     off = opts.shader == "off"
-    if opts.gallery:
-        gpu.snapshot(folder, 12, gpu.layout(), 0).save(folder / "preview.png")
     if opts.mode != "live" or (not off and not any(p.suffix != ".frag" for p in bg.iterdir()) and gpu):
         if opts.mode == "video":
             gpu.motion(folder, folder / "0-motion.mp4", opts.seconds)
@@ -123,12 +199,16 @@ def package(folder, opts, gpu):
     if opts.mode != "live" or off:
         (folder / "backdrop.frag").unlink()
         (folder / "glyphs.png").unlink(missing_ok=True)
-    run(sys.executable, TOOLS / "theme-build.py", "--standalone", folder)
+    if opts.gallery:
+        thumbnail(folder, folder / "preview.jpg")
+    builder = [sys.executable, TOOLS / "theme-build.py", "--standalone"]
+    if opts.action == "package":
+        builder.append("--portable")
+    run(*builder, folder)
     run(sys.executable, TOOLS / "folders.py", folder)
     shutil.rmtree(folder / "overrides", ignore_errors=True)
     if opts.action == "apply":
-        (folder / "cinema.json").write_text(json.dumps({"theme": folder.name, "shader": Path(opts.shader).name}))
-        return apply(folder)
+        return activate(folder, opts)
     dest = Path(opts.output)
     if dest.exists() or dest.is_symlink():
         raise ValueError(f"destination already exists: {dest}")
@@ -140,6 +220,13 @@ def render(folder, opts, gpu):
     if opts.action == "benchmark":
         return {"pixels": gpu.PIXELS, "gpu": gpu.benchmark(folder)}
     out = Path(opts.out)
+    if opts.shader != "original":
+        import hashlib
+        name = Path(opts.shader)
+        label = name.stem if name.suffix != ".frag" else f"{name.stem}-{hashlib.sha256(str(name.resolve()).encode()).hexdigest()[:8]}"
+        out /= label
+    if opts.wallpaper:
+        out /= Path(opts.wallpaper).name
     out.mkdir(parents=True, exist_ok=True)
     paths = []
     for t in opts.times or [12.0]:
@@ -149,8 +236,14 @@ def render(folder, opts, gpu):
         paths.append(out / f"{folder.name}-empty-{t:g}.png")
         gpu.render(folder, t, [], 0)[0].save(paths[-1])
         if not opts.empty:
-            paths.append(out / f"{folder.name}-windows-{t:g}.png")
-            gpu.snapshot(folder, t, gpu.layout(), 0).save(paths[-1])
+            with tempfile.TemporaryDirectory() as temp:
+                media = Path(temp) / "backgrounds"
+                media.mkdir()
+                shutil.copyfile(paths[-1], media / "wallpaper.png")
+                preview = out / f"{folder.name}-preview-{t:g}.jpg"
+                thumbnail(media.parent, Path(temp) / "preview.jpg")
+                shutil.move(Path(temp) / "preview.jpg", preview)
+                paths.append(preview)
     if opts.loop:
         paths.append(out / f"{folder.name}.mp4")
         gpu.motion(folder, paths[-1], opts.seconds)
@@ -176,11 +269,12 @@ def main():
         p.add_argument("--shader", default="original", help="original, off, a lens, a theme shader or a .frag file")
         p.add_argument("--wallpaper", help="filename in the base theme's backgrounds/")
         if name == "apply":
+            p.add_argument("--mode", choices=("live", "static", "video"), default="live")
             p.add_argument("--trust", action="store_true", required=True, help="allow the installed engine to run this shader")
         if name == "package":
             p.add_argument("output", help="new directory")
             p.add_argument("--mode", choices=("live", "static", "video"), default="live")
-            p.add_argument("--gallery", action="store_true", help="also draw preview.png with simulated windows")
+            p.add_argument("--gallery", action="store_true", help="use Omarchy’s built-in switcher to create preview.jpg")
         if name == "preview":
             p.add_argument("times", type=float, nargs="*")
             mode = p.add_mutually_exclusive_group()
@@ -193,15 +287,21 @@ def main():
             p.add_argument("--seconds", type=int, choices=range(1, 61), default=6, metavar="1..60")
     cli.set_defaults(mode="live", gallery=False)
     opts = cli.parse_args()
+    bases = themes()
     if opts.action == "select":
+        bases = desktop_themes()
+        live = bool(shutil.which("hyprctl") and "Plugin backdrop " in subprocess.run(
+            ["hyprctl", "plugin", "list"], capture_output=True, text=True).stdout)
         try:
-            pair = curses.wrapper(select)
+            pair = curses.wrapper(select, bases, live)
         except (curses.error, ValueError) as e:
             cli.error(str(e))
         if not pair:
             return
         opts.theme, opts.shader = pair
         opts.action, opts.wallpaper = "apply", None
+        if not live and opts.shader != "off":
+            opts.mode = "static"
     def report(result):
         if opts.json:
             print(json.dumps(result))
@@ -216,11 +316,17 @@ def main():
     results = []
     for name in names:
         try:
-            theme = themes().get(name, Path(name).resolve())
+            theme = bases.get(name, Path(name).absolute())
             if not (theme / "colors.toml").is_file():
                 raise ValueError(f"{theme}: missing colors.toml")
             if opts.action == "apply" and not re.fullmatch("[a-z0-9][a-z0-9-]*", theme.name):
                 raise ValueError("apply needs a lowercase theme slug")
+            if opts.action == "apply":
+                opts.wallpaper = opts.wallpaper or wallpaper_for(theme)
+                if opts.mode != "live":
+                    output = bake(theme, opts)
+                    results.append({"theme": theme.name, "shader": opts.shader, "ok": True, "output": str(output)})
+                    continue
             parent = None
             gpu = None
             if opts.action == "package":
@@ -230,7 +336,7 @@ def main():
                 parent = output.parent
                 parent.mkdir(parents=True, exist_ok=True)
             if opts.action in ("preview", "benchmark") or (opts.action == "package" and
-                    (opts.gallery or opts.mode != "live" or (opts.shader != "off" and not backgrounds(theme)))):
+                    (opts.mode != "live" or (opts.shader != "off" and not backgrounds(theme)))):
                 # Enter yield before staging. A queued job must have durable
                 # inputs and must never run an apply after its caller exits.
                 if not all(importlib.util.find_spec(dep) for dep in ("moderngl", "numpy", "PIL", "quickjs")):
@@ -242,6 +348,8 @@ def main():
             with tempfile.TemporaryDirectory(dir=parent) as tmp:
                 folder = Path(tmp) / theme.name
                 stage(theme, opts.shader, folder, opts.wallpaper)
+                if opts.action in ("package", "apply"):
+                    include_popup(theme, folder)
                 verify(folder)
                 result = {"theme": theme.name, "shader": opts.shader, "ok": True}
                 if opts.action in ("package", "apply"):

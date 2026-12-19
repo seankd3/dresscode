@@ -21,7 +21,7 @@ jobs:
       - run: tools/check-qa-desktop
       - run: tools/check-engine-install
       - run: tools/check-theme-repo
-      - run: tools/check-film themes/*/
+      - run: tools/live-theme check
       - run: python3 tools/theme-build.py --check themes/*/
       - run: tools/check-materials
       - run: tools/check-framework

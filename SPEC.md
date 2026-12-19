@@ -21,6 +21,12 @@ scale 1.25, Omarchy 4 (Quickshell shell, Hyprland 0.57.1 with Lua config).
 
 ## Shape
 
+[Shader authoring and mix selection](docs/shaders.md) compile to the
+existing engine contract. Only the selected palette supplies app colors.
+An explicit shader replaces any per-wallpaper or lens selection in a copy.
+All persistent passes read the previous tick, sharing the field's existing
+memory and fixed time step. This keeps the compositor unchanged.
+
 A theme stays a theme directory. A film theme adds **`backdrop.frag`**, a
 fragment shader written against `plugin/contract.glsl`, or names a **lens**
 (below) in its `colors.toml`, which the **backdrop plugin** draws; the plugin itself belongs to the session, not the theme (see
@@ -339,9 +345,11 @@ checkout as throwaway copies, none of your other files and no route to your
 session (no compositor, Hyprland socket, bus, `/run` or network of yours), and
 every process ends with it. A Hyprland nested in the session drew only while
 its window was on screen, and Hyprland's own headless outputs ask NVIDIA
-for linear buffers it cannot render to. `tools/theme-previews` opens the
-stock previews' four windows there and writes `themes/<slug>/preview.png` at
-their 2560x1440.
+for linear buffers it cannot render to. Picker thumbnails are independent of the test desktop.
+`tools/theme-previews` uses the installed Omarchy theme switcher and its
+`omarchy-menu-images` thumbnail cache in an isolated home. The native JPEG
+becomes `preview.jpg` unchanged. A missing converter fails the command.
+Existing screenshots stay in place.
 
 ## Layout and install
 

@@ -26,11 +26,29 @@ def shaders():
                if (folder / "backdrop.frag").is_file()}}
 
 
+def validate_inputs(folder):
+    """Accept linked checkouts as roots, never links or devices below them."""
+    for name in ("colors.toml", "material.toml", "backdrop.frag", "surface.frag", "frame.frag", "glyphs.png"):
+        path = folder / name
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f"expected regular file: {path}")
+    for name in ("backgrounds", "assets", "passes", "overrides"):
+        path = folder / name
+        if path.is_symlink() or (path.exists() and not path.is_dir()):
+            raise ValueError(f"expected local directory: {path}")
+        if path.is_dir():
+            for item in path.iterdir():
+                if item.is_symlink() or not (item.is_dir() or item.is_file()):
+                    raise ValueError(f"refusing linked or special input: {item}")
+
+
 def backgrounds(theme):
     images = {}
     for folder in (STOCK / theme.name, theme):
+        if (folder / "backgrounds").is_symlink():
+            raise ValueError(f"expected local directory: {folder / 'backgrounds'}")
         for path in sorted((folder / "backgrounds").glob("*")):
-            if path.suffix.lower() in IMAGES and path.name != "omarchy.webp" and path.is_file():
+            if path.suffix.lower() in IMAGES and path.name != "omarchy.webp" and not path.is_symlink() and path.is_file():
                 images[path.name] = path
     return dict(sorted(images.items()))
 
@@ -96,6 +114,10 @@ def modular(folder):
 
 
 def compile_shader(path, mix=False):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected a regular shader file: {path}")
+    if path.name == "backdrop.frag":
+        validate_inputs(path.parent)
     if path == LIB / "off.glsl":
         return HEADER + "\n" + path.read_text()
     text = path.read_text()
@@ -107,7 +129,12 @@ def compile_shader(path, mix=False):
     if path.name == "backdrop.frag":
         folder = path.parent
         assets = sorted((folder / "assets").glob("*.png"))
-        data = subprocess.check_output(["uv", "run", ROOT / "tools/texture.py", *assets], text=True) if assets else ""
+        data = ""
+        if assets:
+            result = subprocess.run(["uv", "run", ROOT / "tools/texture.py", *assets], text=True, capture_output=True)
+            if result.returncode:
+                raise ValueError(result.stderr.strip())
+            data = result.stdout
         body = "\n".join(part for part in (data, fields(folder), body) if part)
         if (folder / "surface.frag").exists():
             body = "#define backdrop cinemaWorld\n" + body + "\n#undef backdrop\n"
@@ -128,6 +155,7 @@ def compile_shader(path, mix=False):
 
 def stage(theme, shader, out, wallpaper=None):
     """Only data consumed by the builder and renderer crosses this boundary."""
+    validate_inputs(theme)
     if not (theme / "colors.toml").is_file():
         raise ValueError(f"{theme}: missing colors.toml")
     if shader == "original":
@@ -135,9 +163,11 @@ def stage(theme, shader, out, wallpaper=None):
     elif shader in shaders():
         path = shaders()[shader]
     else:
-        path = Path(shader).resolve()
+        path = Path(shader).absolute()
         if not path.is_file() or path.suffix != ".frag":
             raise ValueError(f"unknown shader {shader!r}. See live-theme list")
+    if path.name == "backdrop.frag":
+        validate_inputs(path.parent)
     out.mkdir()
     (out / "backgrounds").mkdir()
     settings, _ = materials.settings(theme)
@@ -169,8 +199,22 @@ def stage(theme, shader, out, wallpaper=None):
             (out / "overrides").mkdir(exist_ok=True)
             shutil.copyfile(override, out / "overrides" / override.name)
     glyphs = (theme if shader == "original" else path.parent) / "glyphs.png"
-    if glyphs.is_file():
+    if glyphs.is_file() and not glyphs.is_symlink():
         shutil.copyfile(glyphs, out / "glyphs.png")
     mixed = shader not in ("off", "original") and path.parent != ROOT / "lenses"
     (out / "backdrop.frag").write_text(compile_shader(path, mixed))
-    return path
+
+
+if __name__ == "__main__":
+    # Called on a disposable git archive by theme-repo, never in the source.
+    import sys
+    folder = Path(sys.argv[1])
+    validate_inputs(folder)
+    path = folder / "backdrop.frag"
+    if path.is_file() and modular(folder):
+        path.write_text(compile_shader(path))
+        for name in ("frame.frag", "surface.frag"):
+            (folder / name).unlink(missing_ok=True)
+        for name in ("passes", "assets"):
+            if (folder / name).is_dir():
+                shutil.rmtree(folder / name)

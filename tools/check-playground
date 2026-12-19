@@ -29,7 +29,7 @@ with sync_playwright() as driver:
     browser = driver.chromium.launch(executable_path=next(shutil.which(n) for n in
         ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser") if shutil.which(n)),
         args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
-    page = browser.new_page(viewport={"width": 1100, "height": 680}, color_scheme="dark")
+    page = browser.new_page(viewport={"width": 960, "height": 560}, color_scheme="dark")
     page.route("**/*", serve)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -38,6 +38,7 @@ with sync_playwright() as driver:
     original = page.locator("#source").text_content()
     assert "vec4 backdrop(" in original
     assert page.locator("#films button").count()
+    assert page.locator('#films img[src$="liquid-glass/preview.jpg"]').count() == 1
     for selector in ("#load button", "#films button"):
         page.locator(selector).first.click()
         page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')")
@@ -64,6 +65,7 @@ with sync_playwright() as driver:
     assert not page.locator("#log").text_content()
     if sys.argv[1:]:
         page.screenshot(path=sys.argv[1])
+    page.locator("#open").click()
     pair("optical-prism", "original")
     assert page.locator("#source").text_content() == original
     # The wallpaper export must ignore pointer motion with the clock held.
@@ -74,7 +76,7 @@ with sync_playwright() as driver:
         with page.expect_download() as download:
             page.locator("#still").evaluate("(button) => button.onclick()")
         image = Image.open(io.BytesIO(download.value.path().read_bytes())).convert("RGB")
-        assert image.size == (1100, 680)
+        assert image.size == (960, 560)
         assert max(hi-lo for lo, hi in image.getextrema()) > 32
         captures.append(image.tobytes())
     assert captures[0] == captures[1]
