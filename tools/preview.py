@@ -2,14 +2,12 @@
 # dependencies = ["moderngl", "numpy", "pillow", "quickjs"]
 # ///
 """Renders a film theme's backdrop off screen, so a backdrop can be designed and
-checked without a live session: an empty workspace, and workspace 1's layout
-(a window on the left focused, two stacked on the right, the bar on top) with
-the windows drawn as glass over it.
+checked without a live session. Draw only shader pixels. Omarchy owns thumbnails.
 
     uv run tools/preview.py <theme-dir> [seconds ...]
     uv run tools/preview.py <theme-dir> --answers [seconds]
 
-Writes <theme-dir>/../../scratch/preview/<theme>-{empty,windows}-<t>.png at
+Writes <theme-dir>/../../scratch/preview/<theme>-empty-<t>.png at
 2880 x 1800 (2304 x 1440 logical at 1.25). With --answers it writes
 <theme>-answers-<t>.png instead: the film answering the desktop
 (specs/depth.md) in four frames, at rest, a window dragged, a window just
@@ -31,6 +29,7 @@ import quickjs
 from PIL import Image
 
 import materials
+import framework
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGICAL = (2304, 1440)
@@ -52,13 +51,8 @@ void main() {
 # The plugin links one of these after the film's shader (plugin/main-*.glsl).
 DITHER = (ROOT / "plugin/dither.glsl").read_text()
 BACKDROP_MAIN = DITHER + (ROOT / "plugin/main-backdrop.glsl").read_text()
+FIELD_MAIN = (ROOT / "plugin/main-field.glsl").read_text()
 FRAME_MAIN = (ROOT / "plugin/main-frame.glsl").read_text()
-FROST = (ROOT / "plugin/frost.glsl").read_text().replace("#version 300 es", "#version 330 core")
-# Hyprland's own window shader, from the installed build's headers, as the
-# plugin takes it from the running build (main.cpp, glassShaderSource()).
-SHADERS = Path("/usr/include/hyprland/src/render/shaders")
-
-
 DOOR = str(ROOT / "tools/yield")
 
 
@@ -148,14 +142,18 @@ def still(theme):
 @functools.cache
 def film(theme):
     """The source of the shader the engine draws for a theme (tools/film)."""
-    return Path(subprocess.run([ROOT / "tools/film", theme], check=True, text=True, capture_output=True).stdout.strip()).read_text()
+    image = next((p for p in sorted((theme / "backgrounds").glob("*"))
+                  if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png") and p.name != "omarchy.webp"), None)
+    if image and image.with_suffix(".frag").is_file():
+        return image.with_suffix(".frag").read_text()
+    return framework.compile_shader(framework.original(theme))
 
 
 def framed(theme):
     return re.search(r"\bvec4\s+frame\s*\(", film(theme)) is not None
 
 
-def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=None, voice=0.0, world=None):
+def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=None, voice=0.0, world=None, stepping=False):
     """The film's program in `ctx` with everything the plugin would give it,
     as a function that draws it over the bound framebuffer. velocity: (vx, vy)
     per window; impulses: (x, y, age, strength, kind,
@@ -164,10 +162,11 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     backdrop, reading `world`, the backdrop drawn at half size, as the
     plugin's frames do."""
     contract = (ROOT / "plugin/contract.glsl").read_text().replace("#version 300 es", "#version 330 core")
-    source = contract + "\n#line 1\n" + film(theme) + (BACKDROP_MAIN if frame is None else FRAME_MAIN)
+    source = contract + "\n#line 1\n" + film(theme) + (FIELD_MAIN if stepping else BACKDROP_MAIN if frame is None else FRAME_MAIN)
     program = ctx.program(vertex_shader=VERTEX, fragment_shader=source)
     if frame is not None:
-        program["frameWindow"].value = frame
+        if "frameWindow" in program:
+            program["frameWindow"].value = frame
         program["frameAlpha"].value = 1.0
         if "frameBorder" in program:
             program["frameBorder"].value = 2.0
@@ -238,12 +237,51 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     quad = ctx.buffer(np.array([0, 0, 1, 0, 0, 1, 1, 1], dtype="f4").tobytes())
     vao = ctx.vertex_array(program, [(quad, "2f", "pos")])
 
-    def draw():
+    # A draw owns its field, so frames in a video share history, while a
+    # different selection or another snapshot always starts with clean state.
+    step = None
+    if not stepping and re.search(r"\bvec4\s+stepField\s*\(", film(theme)):
+        size = tuple(max(1, n // 4) for n in PIXELS)
+        buffers = [ctx.texture(size, 4, dtype="f2") for _ in range(2)]
+        for texture in buffers:
+            texture.repeat_x = texture.repeat_y = False
+        targets = [ctx.framebuffer([texture]) for texture in buffers]
+        step = scene(ctx, theme, t, windows, focused, velocity, impulses, voice=voice, stepping=True)
+    index = 0
+    last_time = None
+
+    def draw(now=t, previous=None, warm=False):
+        nonlocal index, last_time
         fits(ctx.viewport[2:])
+        elapsed = 0 if last_time is None else now - last_time
+        if step:
+            target = ctx.fbo
+            if last_time is None:
+                targets[index].clear()
+            steps = 1 if last_time is None else min(4, max(0, round(now * 120) - round(last_time * 120)))
+            if warm and last_time is None:
+                steps = 25
+            for n in range(steps-1, -1, -1):
+                targets[1-index].use()
+                step(now - n / 120, buffers[index])
+                index = 1-index
+            target.use()
+            previous = buffers[index]
+        last_time = now
+        if "time" in program:
+            program["time"].value = now
+        if "dt" in program:
+            program["dt"].value = 1 / 120 if stepping else elapsed
+        if previous is not None:
+            if "field" in program:
+                previous.use(len(textures))
+                program["field"].value = len(textures)
+            if "fieldSize" in program:
+                program["fieldSize"].value = previous.size
         # Drawn coarser than the screen, a pixel takes the mean over its
         # width (contract.glsl's spread).
         if "spread" in program:
-            program["spread"].value = 0.0 if ctx.viewport[2] >= PIXELS[0] else LOGICAL[0] / ctx.viewport[2]
+            program["spread"].value = 0.0 if stepping or ctx.viewport[2] >= PIXELS[0] else LOGICAL[0] / ctx.viewport[2]
         window_data.bind_to_uniform_block(0)
         for unit, texture in enumerate(textures):
             texture.use(unit)
@@ -263,39 +301,9 @@ def coarse_world(ctx, theme, t, windows, focused, **answers):
     world = ctx.texture(tuple(plan(theme)["sizes"][0]), 4, internal_format=0x8059)
     world.repeat_x = world.repeat_y = False
     ctx.framebuffer([world]).use()
-    scene(ctx, theme, t, windows, focused, **answers)()
+    draw = scene(ctx, theme, t, windows, focused, **answers)
+    draw(warm=True)
     return world
-
-
-def frosted(ctx, theme, world):
-    """The two frosts the glass reads, as main.cpp's frost() makes them from
-    the world (frost.glsl), in 8 bits, as levels 0 and 1 of one texture."""
-    p = plan(theme)
-    read = (PIXELS[0] >> p["outLevel"], PIXELS[1] >> p["outLevel"])
-    textures = {0: world, "read": ctx.texture(read, 4), "deep": ctx.texture(tuple(max(s >> 1, 1) for s in read), 4)}
-    for k, size in enumerate(p["sizes"][1:], 1):
-        textures[k] = ctx.texture(tuple(size), 4, internal_format=0x8059)
-    for texture in textures.values():
-        texture.repeat_x = texture.repeat_y = False
-    program = ctx.program(vertex_shader=VERTEX, fragment_shader=FROST)
-    quad = ctx.buffer(np.array([0, 0, 1, 0, 0, 1, 1, 1], dtype="f4").tobytes())
-    vao = ctx.vertex_array(program, [(quad, "2f", "pos")])
-    program["source"].value = 0
-    for step in p["steps"]:
-        target = textures[step["to"]]
-        ctx.framebuffer([target]).use()
-        textures[step["from"]].use(0)
-        program["resolution"].value = target.size
-        program["kernel"].value = step["kernel"]
-        if step["kernel"] == 1:
-            program["sigma"].value = step["sigma"]
-            program["along"].value = tuple(step["along"])
-        vao.render(moderngl.TRIANGLE_STRIP)
-    frost = textures["read"]
-    frost.build_mipmaps(0, 1)
-    frost.write(textures["deep"].read(), level=1)
-    frost.filter = (moderngl.LINEAR_MIPMAP_NEAREST, moderngl.LINEAR)
-    return frost
 
 
 def render(theme, t, windows, focused, frame=None, **answers):
@@ -307,7 +315,7 @@ def render(theme, t, windows, focused, frame=None, **answers):
     target = ctx.simple_framebuffer(PIXELS, components=4)
     target.use()
     target.clear(0.0, 0.0, 0.0, 0.0)
-    draw()
+    draw(warm=True)
     # GL reads rows from the bottom up.
     mode = "RGB" if frame is None else "RGBA"
     image = Image.frombytes(mode, PIXELS, target.read(components=len(mode))).transpose(Image.FLIP_TOP_BOTTOM)
@@ -329,109 +337,6 @@ def with_frames(theme, image, t, windows, focused, **answers):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8"))
 
 
-def hyprland(name, defines):
-    """One of Hyprland's shaders with its includes in place, defines.h as
-    `defines`."""
-    text = (SHADERS / f"{name}.inc").read_text()
-    out = []
-    for line in text[text.index('R"#(') + 4: text.rindex(')#"')].splitlines():
-        m = re.match(r'\s*#include "(.+)"', line)
-        if m:
-            out.append(defines if m[1] == "defines.h" else hyprland(m[1], defines))
-        elif line.strip() != "#define ALLOW_INCLUDES" and "GL_ARB_shading_language_include" not in line:
-            out.append(line)
-    return "\n".join(out)
-
-
-def surface(theme, colors):
-    """Hyprland's window shader as it draws a window it blurs (its blur
-    variant, without colour management, rounding, tint or discard), with
-    the plugin's glass added where glassShaderSource() adds it."""
-    source = hyprland("surface.frag", "")
-    used = set(re.findall(r"\b(USE_\w+)", " ".join(l for l in source.splitlines() if l.lstrip().startswith(("#if", "#elif")))))
-    defines = "".join(f"#define {u} {int(u in ('USE_RGBA', 'USE_BLUR'))}\n" for u in sorted(used)) + "#define SOURCE_TF 9\n#define TARGET_TF 9\n"
-    source = source.replace("#version 300 es", "#version 300 es\n" + defines, 1)
-    shades = model("shades", colors)
-    glass = setting(theme, "glass", 0.85)
-    if glass >= 1 or not shades:
-        return source
-    vec3 = lambda c: "vec3({:.6f}, {:.6f}, {:.6f})".format(*c)
-    out = "layout(location = 0) out vec4 fragColor;"
-    bilinear = "#define CINEMA_BILINEAR_FROST\n" if plan(theme)["preUpsample"] else ""
-    source = source.replace(out, f"""const vec3  CINEMA_BACKGROUNDS[{len(shades)}] = vec3[]({", ".join(map(vec3, shades))});
-const float CINEMA_GLASS = {min(max(glass, 0.0), 1.0):.4f};
-const int   CINEMA_FROST_LEVEL = 0, CINEMA_FROST_DEEP_LEVEL = 1;
-const vec3  CINEMA_BACKGROUND = {vec3(colors["background"])}, CINEMA_MUTED = {vec3(colors.get("muted", (0.5, 0.5, 0.5)))};
-{bilinear}""" + DITHER + (ROOT / "plugin/glass.glsl").read_text() + out, 1)
-    read = "#if USE_DISCARD && !USE_BLUR"
-    source = source.replace(read, "float cinemaOwn = pixColor.a, cinemaCard = 1.0;\n#if USE_BLUR\n#if USE_DISCARD\n    if (discardAlpha) cinemaCard = smoothstep(discardAlphaValue, 0.95, cinemaOwn);\n#endif\n    pixColor = mix(pixColor, cinemaGlass(pixColor), cinemaCard);\n#endif\n\n" + read, 1)
-    source = re.sub(r"\w+\.a <= discardAlphaValue", "cinemaOwn <= discardAlphaValue", source)
-    return re.sub(r"(pixColor|mirrorColor) \+= (blurred\w+) \* (\w+);", r"\1 = cinemaHold(\1, blurUV, \3 * cinemaCard);", source)
-
-
-WINDOW = """#version 300 es
-uniform vec4 box;
-uniform vec2 size;
-in vec2 pos;
-out vec2 v_texcoord;
-void main() {
-    v_texcoord = pos;
-    vec2 px = box.xy + pos * box.zw;
-    gl_Position = vec4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0.0, 1.0);
-}
-"""
-
-
-def glass(theme, image, t, windows, focused, border=True, **answers):
-    """`image` with the windows over it as the film's glass shows them: the
-    plugin's frost (frosted()),
-    then each window, 0.999 opaque, drawn by Hyprland's window shader with
-    the glass in it: its background the theme's, a sidebar in its
-    dark_background (the thicker glass), a block of text lines in the
-    foreground and muted colours, and a lit border on the focused one where
-    the film draws no frame."""
-    from PIL import ImageDraw
-
-    colors = palette(theme)
-    scale = PIXELS[0] / LOGICAL[0]
-    ctx = moderngl.create_standalone_context(backend="egl", require=330)
-    quad = ctx.buffer(np.array([0, 0, 1, 0, 0, 1, 1, 1], dtype="f4").tobytes())
-    frost = frosted(ctx, theme, coarse_world(ctx, theme, t, windows, focused, **answers))
-
-    shown = ctx.texture(PIXELS, 4, image.convert("RGBA").transpose(Image.FLIP_TOP_BOTTOM).tobytes())
-    ctx.framebuffer([shown]).use()
-    program = ctx.program(vertex_shader=WINDOW, fragment_shader=surface(theme, colors))
-    vao = ctx.vertex_array(program, [(quad, "2f", "pos")])
-    program["size"].value = PIXELS
-    program["tex"].value, program["blurredBG"].value, program["alpha"].value = 0, 1, 0.999
-    frost.use(1)
-    ink = lambda name: tuple(int(c * 255) for c in colors.get(name, (1, 1, 1))) + (255,)
-    for x, y, w, h in windows:
-        x, y, w, h = (round(v * scale) for v in (x, y, w, h))
-        app = Image.new("RGBA", (w, h), ink("background"))
-        draw = ImageDraw.Draw(app)
-        side = w // 4
-        draw.rectangle((0, 0, side - 1, h), fill=ink("dark_background" if "dark_background" in colors else "background"))
-        for row in range(6):
-            ty = 60 + row * 44
-            draw.rectangle((24, ty, side - 24 - 20 * (row % 3), ty + 14), fill=ink("muted" if row % 2 else "foreground"))
-            draw.rectangle((side + 50, ty, side + 50 + int((w - side) * (0.75 - 0.08 * (row % 3))), ty + 14), fill=ink("muted" if row % 3 == 2 else "foreground"))
-        tex = ctx.texture((w, h), 4, app.tobytes())
-        tex.use(0)
-        program["box"].value = (x, y, w, h)
-        program["uvSize"].value, program["uvOffset"].value = (w / PIXELS[0], -h / PIXELS[1]), (x / PIXELS[0], 1 - y / PIXELS[1])
-        vao.render(moderngl.TRIANGLE_STRIP)
-    out = Image.frombytes("RGBA", PIXELS, shown.read()).transpose(Image.FLIP_TOP_BOTTOM).convert("RGB")
-    ctx.release()
-    if border:
-        draw = ImageDraw.Draw(out)
-        accent = ink("accent")[:3]
-        for i, (x, y, w, h) in enumerate(windows):
-            box = tuple(int(v * scale) for v in (x, y, x + w, y + h))
-            draw.rectangle(box, outline=accent if i == focused else tuple(c // 2 for c in accent), width=3)
-    return out
-
-
 def storyboard():
     """The four moments --answers shows, as (name, windows, focused, answers),
     from scene.js."""
@@ -444,15 +349,55 @@ def answers(theme, t, out):
     """The four storyboard frames side by side, two by two, at half size."""
     tiles = []
     for _, wins, f, extra in storyboard():
-        image, _ = render(theme, t, wins, f, **extra)
-        shown = with_frames(theme, glass(theme, image, t, wins, f, border=not framed(theme), **extra), t, wins, f, **extra)
+        backdrop, _ = render(theme, t, wins, f, **extra)
+        shown = with_frames(theme, backdrop, t, wins, f, **extra)
         tiles.append(shown.resize((PIXELS[0] // 2, PIXELS[1] // 2)))
     sheet = Image.new("RGB", PIXELS)
     for k, tile in enumerate(tiles):
         sheet.paste(tile, ((k % 2) * PIXELS[0] // 2, (k // 2) * PIXELS[1] // 2))
     path = out / f"{theme.name}-answers-{t:g}.png"
     sheet.save(path)
-    print(path)
+    return path
+
+
+def motion(theme, path, seconds, fps=30):
+    """Stream frames to the encoder, retaining one program and simulation."""
+    ctx = moderngl.create_standalone_context(backend="egl", require=330)
+    draw = scene(ctx, theme, 0, [], 0)
+    target = ctx.simple_framebuffer(PIXELS, components=4)
+    target.use()
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+               "-s", "%dx%d" % PIXELS, "-r", str(fps), "-i", "-", "-vf", "vflip",
+               "-an", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-y", path]
+    try:
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
+            for n in range(seconds * fps):
+                draw(n / fps)
+                encoder.stdin.write(target.read(components=3))
+        if encoder.returncode:
+            raise subprocess.CalledProcessError(encoder.returncode, command)
+    finally:
+        ctx.release()
+
+
+def benchmark(theme):
+    """Raw GPU timer samples for a backdrop and any field substeps."""
+    ctx = moderngl.create_standalone_context(backend="egl", require=330)
+    target = ctx.simple_framebuffer(PIXELS, components=4)
+    results = {}
+    for name, windows, focused, extra in storyboard():
+        draw = scene(ctx, theme, 12, windows, focused, **extra)
+        target.use()
+        draw()
+        samples = []
+        for n in range(1, 10):
+            query = ctx.query(time=True)
+            with query:
+                draw(12 + n / 60)
+            samples.append(query.elapsed / 1e6)
+        results[name] = {"median_ms": sorted(samples)[len(samples)//2], "samples_ms": samples}
+    ctx.release()
+    return results
 
 
 def main():
@@ -461,17 +406,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if "--answers" in sys.argv:
         for t in [float(a) for a in sys.argv[2:] if a != "--answers"] or [12.0]:
-            answers(theme, t, out)
+            print(answers(theme, t, out))
         return
     times = [float(t) for t in sys.argv[2:]] or [12.0]
     for t in times:
         empty, _ = render(theme, t, [], 0)
         empty.save(out / f"{theme.name}-empty-{t:g}.png")
-        windows = layout()
-        backdrop, _ = render(theme, t, windows, 0)
-        with_frames(theme, glass(theme, backdrop, t, windows, 0, border=not framed(theme)), t, windows, 0).save(out / f"{theme.name}-windows-{t:g}.png")
         print(out / f"{theme.name}-empty-{t:g}.png")
-        print(out / f"{theme.name}-windows-{t:g}.png")
 
 
 if __name__ == "__main__":

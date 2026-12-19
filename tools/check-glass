@@ -9,7 +9,7 @@ ES 3.00), and fails on any error or warning the glass adds:
   each CM and blur refinement over them), against the same variant
   unpatched: where Hyprland's own compiles cleanly, so must the glass;
 - its patched tex300.vert;
-- glass.glsl as the previews link it (tools/preview.py, play/play.js),
+- glass.glsl as the playground links it (play/play.js),
   reading its theme from constants, with and without the blur and the
   pre-upsampled frost.
 

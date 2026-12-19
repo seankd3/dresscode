@@ -21,11 +21,11 @@ jobs:
       - run: tools/check-qa-desktop
       - run: tools/check-engine-install
       - run: tools/check-theme-repo
-      - run: tools/check-film themes/*/
+      - run: tools/live-theme check
       - run: python3 tools/theme-build.py --check themes/*/
       - run: tools/check-materials
-      - run: tools/check-studio --smoke
-      - run: tools/check-studio-plugin
+      - run: tools/check-framework
+      - run: tools/check-playground
       - run: glslangValidator -S frag plugin/frost.glsl
   # The frost keeps a moving light's glow with it (tools/frost-check), drawn
   # by Mesa's software renderer.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Omarchy Live Themes Playground</title>
-<meta name="description" content="Write, preview and share an Omarchy Live Theme in the browser: its backdrop drawn around windows you drag, with glass over them.">
+<meta name="description" content="Mix, preview and share an Omarchy Live Theme in the browser: its backdrop drawn around windows you drag, with glass over them.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body class="play">
@@ -17,22 +17,27 @@
   <section class="desk" aria-label="A desktop with the film">
     <canvas id="desk"></canvas>
     <div class="tools">
-      <button id="open" title="Open a window (N)">New window</button>
+      <button id="open" title="Open a window (N)">Test palette</button>
       <button id="speak" title="Hold to speak (V)">Hold to speak</button>
       <button id="still" disabled title="Download the empty desktop at screen size, for backgrounds/">Save wallpaper</button>
     </div>
   </section>
   <aside class="side">
+    <div class="pair">
+      <label>Theme<select id="theme"></select></label>
+      <label>Shader<select id="shader"></select></label>
+    </div>
+    <span id="pair-note" class="hint"></span>
+    <a id="share" href="#">Link to this combination</a>
     <form id="load" class="load">
-      <label for="url">Theme</label>
+      <label for="url">Load a theme from GitHub</label>
       <div class="row"><input id="url" name="url" placeholder="github.com/you/omarchy-name-theme" autocomplete="off" spellcheck="false"><button>Load</button></div>
     </form>
     <h2>Themes <a class="hint" href="https://github.com/topics/omarchy-live-theme">topic: omarchy-live-theme</a></h2>
     <ul id="films" class="films"></ul>
-    <h2>backdrop.frag <span class="hint">edits draw as you type</span></h2>
-    <textarea id="source" spellcheck="false" aria-label="backdrop.frag"></textarea>
+    <details><summary>Shader source</summary><pre id="source"></pre>
+      <button id="save">Download backdrop.frag</button></details>
     <pre id="log" class="log" aria-live="polite"></pre>
-    <div class="row"><button id="save">Download backdrop.frag</button><a id="share" href="#">Link to this film</a></div>
   </aside>
 </main>
 <script src="scene.js"></script>

@@ -8,7 +8,12 @@
 #   tools/live-theme check-app <css-file> [theme-dir]
 #   tools/live-theme preview <theme-dir> [seconds|--answers]
 #   tools/live-theme osd <theme-dir>
-#   tools/live-theme studio [--port 4173] [--no-open]
+#   tools/live-theme select  (up/down theme, left/right shader)
+#   tools/live-theme list [--json]
+#   tools/live-theme benchmark THEME [--shader NAME]
+#   tools/live-theme package THEME OUT [--shader NAME] [--mode live|static|video]
+#   tools/live-theme apply THEME [--shader NAME] --trust
+#   tools/live-theme help-framework
 #   tools/live-theme publish <slug> <out-dir>
 #   tools/live-theme icons [build|list-gaps] [icon-sets.py options]
 set -euo pipefail
@@ -35,7 +40,10 @@ scaffold() {
   local slug=$(basename "$dir")
   local title=$(python3 -c 'import sys; print(sys.argv[1].replace("-", " ").title())' "$slug")
   local version=$(sed -n '2s:^// omarchy-cinema contract \([1-9][0-9]*\)$:\1:p' "$here/plugin/contract.glsl")
-  mkdir -p "$dir/backgrounds" "$dir/overrides"
+  if [[ -e $dir/colors.toml || -L $dir/colors.toml || -e $dir/backdrop.frag || -L $dir/backdrop.frag ]]; then
+    echo "$dir already has theme sources" >&2; exit 1
+  fi
+  mkdir -p "$dir"
 
   if [[ $mode == light ]]; then
     cat >"$dir/colors.toml" <<EOF
@@ -200,10 +208,8 @@ case "$cmd" in
     for t in "${targets[@]}"; do
       python3 "$here/tools/folders.py" "$t" >/dev/null
     done ;;
-  check)
-    if (($#)); then targets=("$@"); else mapfile -t targets < <(default_themes); fi
-    "$here/tools/check-film" "${targets[@]}"
-    python3 "$here/tools/theme-build.py" --check "${targets[@]}" ;;
+  check|list|package|apply|benchmark|select)
+    exec python3 "$here/tools/compose.py" "$cmd" "$@" ;;
   check-app)
     css=${1:?usage: live-theme check-app <css-file> [theme-dir]}
     if [[ -n ${2:-} ]]; then
@@ -214,11 +220,11 @@ case "$cmd" in
     fi
     echo "$css: OK" ;;
   preview)
-    exec uv run "$here/tools/preview.py" "$@" ;;
+    exec python3 "$here/tools/compose.py" preview "$@" ;;
   osd)
     exec "$here/tools/osd-preview" "$@" ;;
-  studio)
-    exec python3 "$here/tools/studio" "$@" ;;
+  help-framework)
+    exec python3 "$here/tools/compose.py" --help ;;
   publish)
     exec "$here/tools/theme-repo" "$@" ;;
   icons)

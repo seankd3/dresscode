@@ -18,7 +18,7 @@ def check(slug, tmp, env, install):
     publish = [ROOT / "tools/live-theme", "publish", slug, repo]
     subprocess.run(publish, env=env, check=True)
     assert json.loads((repo / "theme.json").read_text())["name"] == slug, slug
-    assert (repo / "preview.png").stat().st_size > 0, slug
+    assert any(p.stat().st_size > 0 for p in repo.glob("preview.*") if p.suffix in (".png", ".jpg")), slug
     stills = sorted(p for p in (repo / "backgrounds").glob("*")
                     if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") and p.stem != "omarchy")
     assert stills, f"{slug} has no wallpaper without Cinema"

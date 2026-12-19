@@ -15,15 +15,14 @@ animations*.
 | ![Tron Legacy live](assets/tron-legacy-live.gif) **Tron Legacy** in motion | ![Wii live](assets/wii-live.gif) **Wii** in motion |
 | ![Dictation OSD live](assets/dictation-osd-live.gif) **Themed dictation OSD** | |
 
-The themes come in the families of [`themes/families.toml`](themes/families.toml),
-which the Theme Studio's pickers group them by, in the same order as here.
+The [theme families](themes/families.toml) group related palettes and effects.
 
 ## Showcase worlds
 
 | | |
 |---|---|
-| ![Jarvis](themes/jarvis/preview.png) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
-| ![Oblivion](themes/oblivion/preview.png) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
+| ![Jarvis](themes/jarvis/preview.jpg) **Jarvis** (Iron Man) | ![Tron Legacy](themes/tron-legacy/preview.png) **Tron Legacy** |
+| ![Oblivion](themes/oblivion/preview.jpg) **Oblivion** | ![Evangelion](themes/evangelion/preview.png) **Evangelion** |
 | ![The Matrix](themes/the-matrix/preview.png) **The Matrix** | ![Roadster](themes/roadster/preview.png) **Roadster** (the 2026 Tesla Roadster's UI) |
 | ![Wii](themes/wii/preview.png) **Wii** (Nintendo Wii System Menu) | ![Nancy Grace Roman](themes/nancy-grace-roman/preview.png) **Nancy Grace Roman** (NASA Roman & JWST deep-space mosaics with twinkling starlight glass) |
 
@@ -31,9 +30,9 @@ which the Theme Studio's pickers group them by, in the same order as here.
 
 | | |
 |---|---|
-| ![Liquid Glass](themes/liquid-glass/preview.png) **Liquid Glass** (optical frosted crystal & chromatic rims) | ![Ferrofluid](themes/ferrofluid/preview.png) **Ferrofluid** (heavy black magnetic fluid that heaves toward nearby windows) |
-| ![Zen Pond](themes/zen-pond/preview.png) **Zen Pond** (a shallow-water pond over an ink-jade bed, with koi under the glass) | ![Optical Prism](themes/optical-prism/preview.png) **Optical Prism** (flint glass on an anodized optical bench) |
-| ![Drafting Table](themes/drafting-table/preview.png) **Drafting Table** (archival vellum and a non-photo-blue grid) | ![Tektronix](themes/tektronix/preview.png) **Tektronix** (an oscilloscope graticule in P31 phosphor) |
+| ![Liquid Glass](themes/liquid-glass/preview.jpg) **Liquid Glass** (optical frosted crystal & chromatic rims) | ![Ferrofluid](themes/ferrofluid/preview.jpg) **Ferrofluid** (heavy black magnetic fluid that heaves toward nearby windows) |
+| ![Zen Pond](themes/zen-pond/preview.jpg) **Zen Pond** (a shallow-water pond over an ink-jade bed, with koi under the glass) | ![Optical Prism](themes/optical-prism/preview.jpg) **Optical Prism** (flint glass on an anodized optical bench) |
+| ![Drafting Table](themes/drafting-table/preview.jpg) **Drafting Table** (archival vellum and a non-photo-blue grid) | ![Tektronix](themes/tektronix/preview.jpg) **Tektronix** (an oscilloscope graticule in P31 phosphor) |
 
 ## Upgraded stock Omarchy themes (24)
 
@@ -50,35 +49,41 @@ editor themes and skipping hardware-gated themes on non-matching machines), and
 - **Sci-fi, retro and atmospheric:** `lumon`, `retro-82`, `hackerman`, `starship`, `ethereal`
 - **Monochrome, obsidian and tactical:** `matte-black`, `vantablack`, `solitude`, `last-horizon`, `anduril-bluechip`
 
-## Theme Studio
+## Mix a theme and a shader
 
-Open **Appearance > Theme Studio** in the Omarchy menu. Search by theme
-name, family, mode or material. **Surface** changes how windows look,
-**Color** edits the palette, and **World** sets the background and light.
+Open **Appearance → Theme + Shader** or run `tools/live-theme select`.
+Up and down choose a palette and wallpaper. Left and right choose an effect.
+Enter reviews the pair. Press Y to apply or Esc to cancel. **Original** keeps
+the theme's own effect, including wallpaper-specific shaders. **Off** keeps
+the wallpaper and disables Cinema effects for that copy.
 
-Choose **Open Web Workbench** or run `tools/live-theme studio` to try a
-theme on a simulated desktop. You can also create themes and materials,
-add wallpapers and edit shaders. **Use shader** checks the shader with
-`glslang` before saving it.
+The picker uses your installed copy of a bundled theme when available. It
+preserves the chosen wallpaper when you change the effect. Each distinct
+result gets its own folder under `~/.config/omarchy/themes/`. The source
+stays editable. If the plugin is off, the selector renders a still. A
+deferred render never applies itself. The standard theme switcher still
+works as usual.
 
-In **Optical Prism**, move the pointer across the crystal to steer the
-spectrum. Drag a window through the beam and watch its edge pick up the
-light. **Empty** gives you the whole background to play with. In **Liquid
-Glass** and **Wii**, skim a window edge to catch the light. In **Drafting
-Table**, approach a corner to pick out its registration mark in red.
-Saved wallpapers leave out the pointer effect.
+For a browser preview, try the [playground](https://seankd3.github.io/omarchy-live-themes/play/).
+Select a theme and a shader, drag a palette window to test the response,
+or copy a link to the pair. Stock wallpapers installed only on your
+computer are unavailable to the site.
 
-Drag a control to preview a change. Release it to keep the change.
-Increasing **Transparency** makes windows clearer in both editors.
-Changes to the active theme appear on the desktop. For another theme,
-choose **Use on desktop** when you're ready to switch.
+```sh
+tools/live-theme list --json
+tools/live-theme check liquid-glass --shader zen-pond
+tools/live-theme preview liquid-glass --shader zen-pond
+tools/live-theme package liquid-glass ./pond-glass --shader zen-pond --gallery
+```
 
-**Undo** (Ctrl+Z) works across both editors and after a restart. The
-workbench's **Versions** menu restores any of the last 40 versions.
-The full history in `~/.local/state/omarchy-cinema/versions/` includes
-the original files and any hand edits found at the next Studio change.
-New themes and edits to Omarchy's stock themes go into
-`~/.config/omarchy/themes/`. Editing a linked theme updates its source.
+**For agents** the [shader guide](docs/shaders.md) covers writing a theme,
+adding passes and exporting static, video and reactive versions. The
+[Afterglow example](examples/afterglow) combines two feedback passes, a
+texture, a surface and a frame.
+
+To upgrade only the picker, run `./install --selector-only`. This retires
+the recorded Studio files and menu entry without changing the engine,
+selected theme or saved versions. No editing server is required.
 
 ## Material icon sets
 
@@ -124,10 +129,10 @@ The command leaves an existing theme alone. Keep the checkout while using
 the link. To remove the trial, switch to another theme and unlink only the
 link you created. You can also keep the link and install Cinema below.
 
-### Add motion, glass and Studio
+### Add motion, glass and the selector
 
 Run `~/omarchy-live-themes/install` for the theme collection, stock theme
-overlays, Studio, app hooks and native Hyprland plugin. It targets Omarchy
+overlays, selector, app hooks and native Hyprland plugin. It targets Omarchy
 edge with Hyprland 0.57. CI builds the package on x86_64 and aarch64.
 At your next login, pick a theme with Super+Ctrl+T or `omarchy theme set wii`.
 
@@ -140,7 +145,7 @@ user configuration and run the installer again.
 
 After pulling a trusted release, run `./install --update-engine` from the
 checkout to update Cinema's renderer, lenses and materials without refreshing
-the theme or restarting Studio. Run `./install` for the full collection.
+the theme. Run `./install` for the full collection.
 For a package install, update the package and run `hyprctl cinema update`.
 
 The first install, the upgrade from the old single plugin, and a change
@@ -180,8 +185,7 @@ Log out, and from the console (step 2):
 `~/omarchy-live-themes/install --uninstall`. It takes away what the install added
 and only that, keeps what you changed since, and puts back the Voxtype settings
 it changed. An overlaid stock theme returns to its stock appearance.
-A separately installed theme stays selected. Studio keeps your saved
-versions in `~/.local/state/omarchy-cinema/versions/`. If removing Cinema also
+A separately installed theme stays selected. Saved versions remain in `~/.local/state/omarchy-cinema/versions/`. If removing Cinema also
 removes the selected theme, Omarchy switches to Tokyo Night.
 
 ## Materials
@@ -222,7 +226,7 @@ minutes:
     `colors.toml` alone.
   - `tools/live-theme publish optical-prism ../omarchy-optical-prism-theme` builds a
     local Git repository from the committed theme. Include a still wallpaper
-    in `backgrounds/` and a `preview.png` before sharing it. Test the repo
+    in `backgrounds/` and use `tools/theme-previews <slug>` for a missing thumbnail. Test the repo
     with `omarchy theme install` in a clean profile.
   - `tools/live-theme check-app path/to/app.css` audits any third-party app's
     stylesheet against light (`wii`) and dark (`tron-legacy`) contracts.
@@ -240,13 +244,13 @@ minutes:
 
 The [playground](https://seankd3.github.io/omarchy-live-themes/play/) draws a
 live theme in the browser around windows you drag, with nothing installed: pick
-one, edit its `backdrop.frag` and watch it change. Load your own repo by its
+a palette and shader independently. Load your own repo by its
 GitHub URL, and give it the topic `omarchy-live-theme` (or `omarchy-cinema`) to
 list it there. The second line of `backdrop.frag` names the theme, up to its
 first colon or full stop: `// Tron Legacy: the Grid. ...`.
 
-`tools/live-theme preview <theme-dir>` draws a theme off screen, once you lock
-the screen or it sleeps: benches yield to the person at the screen
+`tools/live-theme preview <theme-dir>` renders the shader off screen.
+Larger jobs wait for an idle desktop
 (`tools/yield`). [SPEC.md](SPEC.md) is the design and [the shader contract](https://seankd3.github.io/omarchy-live-themes/play/contract.html)
 (`plugin/contract.glsl`) lists everything a shader can read.
 
@@ -257,8 +261,7 @@ Legacy (Disney), Oblivion (Universal Pictures), Neon Genesis Evangelion
 (khara), The Matrix (Warner Bros.), Tesla Roadster (Tesla) and Wii (Nintendo) belong to
 their owners. This project is not affiliated with or endorsed by any of
 them, and ships no film imagery. Still backgrounds for the original
-scenes come from the same shaders as the live desktop, captured in Studio
-or with `tools/preview.py`. Nancy Grace Roman uses astronomical images from
+scenes come from the same shaders as the live desktop. Nancy Grace Roman uses astronomical images from
 the Roman and James Webb space telescopes. `tools/folders.py` draws the folder
 icons. The Matrix's `glyphs.png` is JetBrains Mono (SIL Open Font License 1.1)
 drawn by `tools/glyphs.py`.

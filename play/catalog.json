@@ -1,0 +1,142 @@
+{
+  "themes": {
+    "anduril-bluechip": {},
+    "catppuccin": {},
+    "catppuccin-latte": {},
+    "drafting-table": {
+      "image": "0-drafting-table.webp",
+      "glyphs": true,
+      "preview": "preview.jpg"
+    },
+    "ethereal": {},
+    "evangelion": {
+      "image": "0-at-field.png",
+      "preview": "preview.png"
+    },
+    "everforest": {
+      "image": "00-misty-pines.png",
+      "sibling": "00-misty-pines.frag",
+      "preview": "preview.png"
+    },
+    "ferrofluid": {
+      "image": "0-ferrofluid.webp",
+      "preview": "preview.jpg"
+    },
+    "flexoki-light": {},
+    "gruvbox": {
+      "preview": "preview.png"
+    },
+    "hackerman": {},
+    "jade-horse": {},
+    "jarvis": {
+      "image": "0-jarvis.png",
+      "preview": "preview.jpg"
+    },
+    "kanagawa": {
+      "preview": "preview.png"
+    },
+    "last-horizon": {},
+    "liquid-glass": {
+      "image": "0-liquid-glass.png",
+      "preview": "preview.jpg"
+    },
+    "lumon": {},
+    "lupine": {},
+    "matte-black": {},
+    "miasma": {},
+    "nancy-grace-roman": {
+      "image": "01-roman-carina-nebula.jpg",
+      "preview": "preview.png"
+    },
+    "nord": {
+      "preview": "preview.png"
+    },
+    "oblivion": {
+      "image": "0-tower.png",
+      "preview": "preview.jpg"
+    },
+    "optical-prism": {
+      "image": "0-optical-prism.webp",
+      "preview": "preview.jpg"
+    },
+    "retro-82": {},
+    "ristretto": {},
+    "roadster": {
+      "image": "0-grid-floor.png",
+      "preview": "preview.png"
+    },
+    "rose-pine": {},
+    "solitude": {},
+    "starship": {},
+    "tektronix": {
+      "image": "0-tektronix.webp",
+      "glyphs": true,
+      "preview": "preview.jpg"
+    },
+    "the-matrix": {
+      "image": "0-rain.png",
+      "glyphs": true,
+      "preview": "preview.png"
+    },
+    "tokyo-night": {
+      "preview": "preview.png"
+    },
+    "tron-legacy": {
+      "image": "0-grid.png",
+      "preview": "preview.png"
+    },
+    "vantablack": {},
+    "white": {},
+    "wii": {
+      "image": "0-wii-menu.png",
+      "preview": "preview.png"
+    },
+    "zen-pond": {
+      "image": "0-zen-pond.webp",
+      "preview": "preview.jpg"
+    }
+  },
+  "shaders": {
+    "original": null,
+    "off": "shaders/off.glsl",
+    "arctic-atmosphere": "lenses/arctic-atmosphere.frag",
+    "nocturnal-twilight": "lenses/nocturnal-twilight.frag",
+    "oil-brushstrokes": "lenses/oil-brushstrokes.frag",
+    "still": "lenses/still.frag",
+    "woodblock-sea": "lenses/woodblock-sea.frag",
+    "anduril-bluechip": "themes/anduril-bluechip/backdrop.frag",
+    "catppuccin": "themes/catppuccin/backdrop.frag",
+    "catppuccin-latte": "themes/catppuccin-latte/backdrop.frag",
+    "drafting-table": "themes/drafting-table/backdrop.frag",
+    "ethereal": "themes/ethereal/backdrop.frag",
+    "evangelion": "themes/evangelion/backdrop.frag",
+    "everforest": "themes/everforest/backdrop.frag",
+    "ferrofluid": "themes/ferrofluid/backdrop.frag",
+    "flexoki-light": "themes/flexoki-light/backdrop.frag",
+    "hackerman": "themes/hackerman/backdrop.frag",
+    "jade-horse": "themes/jade-horse/backdrop.frag",
+    "jarvis": "themes/jarvis/backdrop.frag",
+    "last-horizon": "themes/last-horizon/backdrop.frag",
+    "liquid-glass": "themes/liquid-glass/backdrop.frag",
+    "lumon": "themes/lumon/backdrop.frag",
+    "lupine": "themes/lupine/backdrop.frag",
+    "matte-black": "themes/matte-black/backdrop.frag",
+    "miasma": "themes/miasma/backdrop.frag",
+    "nancy-grace-roman": "themes/nancy-grace-roman/backdrop.frag",
+    "oblivion": "themes/oblivion/backdrop.frag",
+    "optical-prism": "themes/optical-prism/backdrop.frag",
+    "retro-82": "themes/retro-82/backdrop.frag",
+    "ristretto": "themes/ristretto/backdrop.frag",
+    "roadster": "themes/roadster/backdrop.frag",
+    "rose-pine": "themes/rose-pine/backdrop.frag",
+    "solitude": "themes/solitude/backdrop.frag",
+    "starship": "themes/starship/backdrop.frag",
+    "tektronix": "themes/tektronix/backdrop.frag",
+    "the-matrix": "themes/the-matrix/backdrop.frag",
+    "tron-legacy": "themes/tron-legacy/backdrop.frag",
+    "vantablack": "themes/vantablack/backdrop.frag",
+    "white": "themes/white/backdrop.frag",
+    "wii": "themes/wii/backdrop.frag",
+    "zen-pond": "themes/zen-pond/backdrop.frag"
+  }
+}

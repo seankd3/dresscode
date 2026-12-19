@@ -159,7 +159,7 @@ def number_of(raw, key, default):
     return n if math.isfinite(n) else default
 
 
-def resolve_material(raw, slug):
+def resolve_material(raw, slug, portable=False):
     mode = "light" if raw.get("mode", "dark").strip().lower() == "light" else "dark"
     is_light = mode == "light"
 
@@ -214,7 +214,7 @@ def resolve_material(raw, slug):
     motion_style = raw.get("motion", "glide").strip().lower()
     if motion_style not in MOTION_PRESETS:
         motion_style = "glide"
-    reduced_motion = (Path.home() / ".local/state/omarchy/toggles/hypr/no-animations.lua").is_file()
+    reduced_motion = not portable and (Path.home() / ".local/state/omarchy/toggles/hypr/no-animations.lua").is_file()
     m_fast, m_normal, m_slow, ease_std, ease_enter, ease_exit = MOTION_PRESETS[motion_style]
     if reduced_motion:
         m_fast = m_normal = m_slow = 0
@@ -728,14 +728,14 @@ def merge_override(name, content, ov_text):
     return ov_text
 
 
-def generate_files(theme_dir, contract_only=False):
+def generate_files(theme_dir, contract_only=False, portable=False):
     theme_dir = Path(theme_dir).resolve()
     slug = theme_dir.name
     name_file = theme_dir.parent / "theme.name"
     if slug == "theme" and name_file.is_file():
         slug = name_file.read_text().strip() or slug
     raw, _ = materials.settings(theme_dir)
-    contract, flat = resolve_material(raw, slug)
+    contract, flat = resolve_material(raw, slug, portable)
     files = {
         "theme.json": json.dumps(contract, indent=2) + "\n",
         "theme.css": render_template("theme.css.tpl", flat),
@@ -1089,6 +1089,8 @@ APP_READERS = {
 def main():
     ap = argparse.ArgumentParser(description="Build and verify Omarchy Live Themes from colors.toml.")
     ap.add_argument("themes", nargs="*", help="Theme directories containing colors.toml")
+    ap.add_argument("--portable", action="store_true", help="ignore the local animation toggle when sharing a theme")
+    ap.add_argument("--standalone", action="store_true", help="include app files even if a stock theme of this name is installed")
     ap.add_argument("--contract", action="store_true", help="Emit only theme.json and theme.css")
     ap.add_argument("--check", action="store_true", help="Verify contract guarantees without writing")
     ap.add_argument("--app", help="With --check and --theme, audit a third-party app CSS file")
@@ -1124,10 +1126,10 @@ def main():
             else:
                 print(f"{tdir.name}: OK")
         else:
-            _, files = generate_files(tdir, contract_only=args.contract)
+            _, files = generate_files(tdir, contract_only=args.contract, portable=args.portable)
             stock = STOCK_THEMES / tdir.resolve().name
             for name, stock_wins in TARGETS:
-                if stock_wins and (stock / name).is_file():
+                if not args.standalone and stock_wins and (stock / name).is_file():
                     files.pop(name, None)
                     (tdir / name).unlink(missing_ok=True)
             for name, content in files.items():

@@ -32,7 +32,7 @@ generates today. Adopting any of them in Omarchy is a separate decision.
   decision for third-party shaders explicit.
 - Package the bridge and renderer together for the exact Hyprland build.
   Coordinate releases on both architectures. An exact package pin can
-  otherwise delay a Hyprland update. Keep the collection, Studio, app
+  otherwise delay a Hyprland update. Keep the collection, selector, app
   integrations and optional feeds out of the base installation.
 - Leave the bridge in place for the session. A compatible renderer can
   update while windows stay open. A different bridge or Hyprland waits for
@@ -46,7 +46,7 @@ generates today. Adopting any of them in Omarchy is a separate decision.
 | Do windows and motion survive an update or a rejected shader? | `tools/check-engine-reload` in nested Hyprland |
 | Does changing themes leave the renderer responsive? | `tools/check-shader-reload` |
 | Does the desktop settle and respect fullscreen? | `tools/check-governor` and `tools/check-watchdog` |
-| Do the generated palettes and app styles hold up? | `tools/live-theme check` and the dark and light Studio captures |
+| Do the generated palettes and app styles hold up? | `tools/live-theme check` and `tools/check-selector` |
 | Can an ordinary installation be removed cleanly? | `tools/fresh-user` |
 | Can a gallery user add and remove Cinema without losing edits? | `tools/check-theme-upgrade` on Omarchy |
 | What does rendering cost? | `tools/qa-desktop --all` and `tools/smoothness` on representative hardware |
