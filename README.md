@@ -157,6 +157,13 @@ files on rejection. For a package install, correct the package before the
 next login. The check covers loading and shader preparation. Native code
 runs inside Hyprland, so only install builds you trust.
 
+To keep Cinema off across updates, comment out its `dofile(...film.lua...)()`
+line in `~/.config/hypr/hyprland.lua` while logged out of Hyprland. On
+older installs, also comment out Cinema's `hl.plugin.load(...backdrop.so...)`
+line if present. Updates still install the files. To enable Cinema again,
+restore the `film.lua` line and run `./install` before logging in.
+Editing these lines while the plugin is loaded can unload it mid-session.
+
 Omarchy's own toggles tune it: *Glassy windows* or *Opaque windows*, and
 *No animations*, which holds the backdrop still.
 
