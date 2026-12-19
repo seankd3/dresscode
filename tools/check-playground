@@ -1,0 +1,83 @@
+#!/usr/bin/env -S uv run -q --script
+# /// script
+# dependencies = ["playwright", "pillow"]
+# ///
+"""Run the static site from checkout files only, in a disposable profile."""
+import io
+import shutil
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = "https://play.test"
+
+
+def serve(route):
+    url = urlparse(route.request.url)
+    path = (ROOT / url.path.lstrip("/")).resolve()
+    if url.hostname == "play.test" and path.is_relative_to(ROOT) and path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404, body="")
+
+
+with sync_playwright() as driver:
+    browser = driver.chromium.launch(executable_path=next(shutil.which(n) for n in
+        ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser") if shutil.which(n)),
+        args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
+    page = browser.new_page(viewport={"width": 1100, "height": 680}, color_scheme="dark")
+    page.route("**/*", serve)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(SITE + "/play/index.html?film=../themes/optical-prism/")
+    page.wait_for_function("document.querySelector('#status').textContent === 'Optical Prism'")
+    original = page.locator("#source").text_content()
+    assert "vec4 backdrop(" in original
+    assert page.locator("#films button").count()
+    for selector in ("#load button", "#films button"):
+        page.locator(selector).first.click()
+        page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')")
+        assert not page.locator("#log").text_content()
+
+    def pair(theme, effect):
+        page.locator("#theme").select_option("../themes/" + theme + "/")
+        page.locator("#shader").select_option(effect)
+        page.wait_for_function("""([theme, shader]) => {
+            const args = new URLSearchParams(location.search);
+            return args.get("film") === "../themes/"+theme+"/" && args.get("shader") === shader &&
+              !document.querySelector("#status").textContent.startsWith("Loading");
+        }""", arg=[theme, effect])
+        assert not page.locator("#log").text_content(), page.locator("#log").text_content()
+        assert page.locator("#share").get_attribute("href") == page.url
+
+    pair("optical-prism", "off")
+    assert "wallpaperAt" in page.locator("#source").text_content()
+    pair("optical-prism", "zen-pond")
+    assert "stepField" in page.locator("#source").text_content()
+    page.locator("#theme").select_option("../themes/liquid-glass/")
+    page.wait_for_function("location.search.includes('liquid-glass')")
+    assert page.locator("#shader").input_value() == "zen-pond"
+    assert not page.locator("#log").text_content()
+    if sys.argv[1:]:
+        page.screenshot(path=sys.argv[1])
+    pair("optical-prism", "original")
+    assert page.locator("#source").text_content() == original
+    # The wallpaper export must ignore pointer motion with the clock held.
+    page.evaluate("() => { const t = performance.now(); performance.now = () => t; }")
+    captures = []
+    for x in [80, 520]:
+        page.mouse.move(x, 210)
+        with page.expect_download() as download:
+            page.locator("#still").evaluate("(button) => button.onclick()")
+        image = Image.open(io.BytesIO(download.value.path().read_bytes())).convert("RGB")
+        assert image.size == (1100, 680)
+        assert max(hi-lo for lo, hi in image.getextrema()) > 32
+        captures.append(image.tobytes())
+    assert captures[0] == captures[1]
+    assert not errors, errors
+    browser.close()
+print("Playground switches both axes, restores the original and exports pointer-free wallpaper")

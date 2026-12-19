@@ -16,6 +16,13 @@ const text = async url => { const r = await fetch(url); if (!r.ok) throw new Err
 const engine = Object.fromEntries(await Promise.all(["contract", "dither", "glass", "main-backdrop", "main-frame", "main-field", "frost"].map(async n => [n, await text(ENGINE + n + ".glsl")])));
 const version = /^\/\/ omarchy-cinema contract (\d+)/m.exec(engine.contract)[1];
 
+const catalog = JSON.parse(await text("catalog.json"));
+const title = slug => slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const themeBase = slug => `../themes/${slug}/`;
+const bundled = new Map(Object.keys(catalog.themes).map(slug => [new URL(themeBase(slug), location.href).href, slug]));
+for (const slug of Object.keys(catalog.themes)) $("theme").add(new Option(title(slug), themeBase(slug)));
+for (const name of Object.keys(catalog.shaders)) $("shader").add(new Option(title(name), name));
+
 const canvas = $("desk");
 const pointer = Scene.trackPointer(canvas);
 const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true });
@@ -127,9 +134,7 @@ gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 const ubo = gl.createBuffer();
 const ring = compile(RING);
 const frost = compile(engine.frost);
-// The playground has no wallpaper: wallpaperSize stays (0, 0), and its
-// sampler reads a texel of black.
-const wallpaperTex = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+let wallpaperTex = texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
 
 function texture(width, height, internal, format, type, data, filter = gl.LINEAR) {
   const t = gl.createTexture();
@@ -174,25 +179,61 @@ async function filmSource(base, { settings, named }) {
   throw new Error("no backdrop.frag, lens or material");
 }
 
-// A theme is a base URL: colors.toml, its film (filmSource()) and glyphs.png under it.
+function image(url) {
+  if (!url) return null;
+  return new Promise(done => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.src = url;
+  });
+}
+
 async function loadFilm(base) {
   base = base.endsWith("/") ? base : base + "/";
-  const ticket = ++picked;
+  const ticket = ++picked, shader = $("shader").value;
   $("status").textContent = "Loading the film…";
   try {
-    const { settings, named } = await settingsOf(base, await text(base + "colors.toml"));
-    const source = await filmSource(base, { settings, named });
-    const glyphs = await new Promise(done => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => done(img);
-      img.onerror = () => done(null);
-      img.src = base + "glyphs.png";
-    });
+    const slug = bundled.get(new URL(base, location.href).href);
+    if (slug) base = themeBase(slug);
+    const info = catalog.themes[slug];
+    const settings = await settingsOf(base, await text(base + "colors.toml"));
+    let source, letters = info && !info.glyphs ? null : base + "glyphs.png";
+    if (shader === "original") {
+      source = info?.sibling ? await text(base + "backgrounds/" + info.sibling) : await filmSource(base, settings);
+    } else {
+      const path = catalog.shaders[shader];
+      source = await text("../" + path);
+      letters = catalog.themes[shader]?.glyphs ? themeBase(shader) + "glyphs.png" : null;
+      settings.settings = settings.settings.replace(/^\s*(rest_fps|reach)\s*=.*$/gm, "");
+      if (shader === "off") {
+        source = `// omarchy-cinema contract ${version}\n` + source;
+        settings.settings += '\nglass = "1"\n';
+      } else if (path.startsWith("themes/")) {
+        const donor = await settingsOf(themeBase(shader), await text(themeBase(shader) + "colors.toml"));
+        settings.settings += "\n" + (donor.settings.match(/^\s*reach\s*=.*$/gm) || []).join("\n");
+        source = source.replace(/\bvec4\s+backdrop\s*\(/, "vec4 cinemaEffect(") + "\n" + await text("../shaders/mix.glsl");
+      }
+    }
+    const [glyphs, wallpaper] = await Promise.all([image(letters), image(info?.image && base + "backgrounds/" + info.image)]);
     if (ticket !== picked) return;
-    film = { base, source, colors: settings, glyphs };
-    $("source").value = source;
-    history.replaceState(null, "", "?film=" + encodeURIComponent(base));
+    if (fieldState) {
+      fieldState.tex.forEach(t => gl.deleteTexture(t));
+      fieldState.fbo.forEach(f => gl.deleteFramebuffer(f));
+      fieldState = null;
+    }
+    gl.deleteTexture(wallpaperTex);
+    wallpaperTex = texture(wallpaper?.width || 1, wallpaper?.height || 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (wallpaper) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, wallpaper);
+    film = { base, source, colors: settings.settings, glyphs, wallpaper, shader };
+    $("source").textContent = source;
+    if (![...$("theme").options].some(o => o.value === base)) $("theme").add(new Option("Custom", base));
+    $("theme").value = base;
+    $("url").value = new URL(base, location.href).href;
+    $("pair-note").textContent = wallpaper ? "The wallpaper and colors come from the theme." : "Wallpaper unavailable here. Using the theme’s background color.";
+    document.querySelectorAll("#films button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.base === base)));
+    history.replaceState(null, "", "?" + new URLSearchParams({film: base, shader}));
     $("share").href = location.href;
     build();
   } catch (e) {
@@ -226,12 +267,10 @@ function build() {
       glass: compile(glassSource(colors, Scene.setting(film.colors, "glass", 0.85), preUpsample)),
     };
     drop();
-    programs = { ...next, base: film.base };
+    programs = next;
     $("status").textContent = nameOf(film.source);
   } catch (e) {
-    // An edit that does not compile keeps the last good drawing of this
-    // film; another film's never stands in for it.
-    if (programs && programs.base !== film.base) drop();
+    drop();
     $("log").textContent = e.message.replace(/\0/g, "").trim();
     $("status").textContent = `${nameOf(film.source)}: does not compile`;
   }
@@ -531,7 +570,7 @@ function filmProgram(prog, u, area, spread, fieldTex = null, fieldSize = [0, 0],
   set(prog, {
     ...u.values, dt: stepDt !== null ? stepDt : (u.values.dt || 0), area, spread, feedCount, feedPos: feedCount % 16384,
     accent: film.palette.accent || [1, 1, 1], background: film.palette.background || [1, 1, 1],
-    glyphs: 0, feed: 1, drawnWorld: 2, worldProj: [2, 0, 0, 0, -2, 0, -1, 1, 1], wallpaper: 3, wallpaperSize: [0, 0],
+    glyphs: 0, feed: 1, drawnWorld: 2, worldProj: [2, 0, 0, 0, -2, 0, -1, 1, 1], wallpaper: 3, wallpaperSize: film.wallpaper ? [film.wallpaper.width, film.wallpaper.height] : [0, 0],
     field: 4, fieldSize,
   });
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glyphTex);
@@ -708,21 +747,16 @@ const hold = on => { speaking = on; };
 $("speak").onpointerdown = e => { capture($("speak"), e.pointerId); hold(true); };
 $("speak").onpointerup = $("speak").onpointercancel = $("speak").onlostpointercapture = () => hold(false);
 addEventListener("keydown", e => {
-  if (e.target === $("source") || e.target === $("url")) return;
+  if (e.target.tagName === "SELECT" || e.target === $("url")) return;
   if (e.key === "v" && !e.repeat) hold(true);
   if (e.key === "n") $("open").click();
 });
 addEventListener("keyup", e => { if (e.key === "v") hold(false); });
 new ResizeObserver(() => { arrange(); }).observe(canvas);
 
-// The film as text: edits compile as you type.
-let typing = 0;
-$("source").addEventListener("input", () => {
-  clearTimeout(typing);
-  typing = setTimeout(() => { film.source = $("source").value; build(); }, 400);
-});
+$("theme").onchange = $("shader").onchange = () => loadFilm($("theme").value);
 $("save").onclick = () => {
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([$("source").value], { type: "text/plain" })), download: "backdrop.frag" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([$("source").textContent], { type: "text/plain" })), download: "backdrop.frag" });
   a.click();
 };
 // The empty desktop at this screen's size, for the theme's backgrounds/:
@@ -772,6 +806,7 @@ $("load").onsubmit = e => { e.preventDefault(); loadFilm(toBase($("url").value))
 function card(f) {
   const li = document.createElement("li"), b = document.createElement("button"), span = document.createElement("span");
   b.type = "button";
+  b.dataset.base = f.base;
   b.onclick = () => {
     $("url").value = f.href ?? new URL(f.base, location.href).href;
     loadFilm(f.base);
@@ -787,10 +822,9 @@ async function lists() {
   // This repo's films first, as the README's table shows them, from the same
   // commit and origin as the page and its contract. A standalone export may
   // lag behind or not exist. Only use its name to skip duplicates by topic.
-  const readme = await text("../README.md").catch(() => "");
   const owner = REPO.split("/")[0];
-  const ours = [...readme.matchAll(/\]\(themes\/([\w-]+)\/preview\.png\)/g)].map(([, slug]) => ({ slug, repo: `${owner}/omarchy-${slug}-theme` }));
-  const shown = ours.map(f => card({ base: `../themes/${f.slug}/` }));
+  const ours = Object.keys(catalog.themes).map(slug => ({ slug, repo: `${owner}/omarchy-${slug}-theme` }));
+  const shown = ours.filter(f => catalog.themes[f.slug].preview).map(f => card({base: themeBase(f.slug)}));
   try {
     const seen = new Set([REPO, ...ours.map(f => f.repo)]);
     for (const topic of ["omarchy-live-theme", "omarchy-cinema"]) {
@@ -808,5 +842,6 @@ async function lists() {
 
 arrange();
 lists();
-const asked = new URLSearchParams(location.search).get("film");
-loadFilm(asked || "../themes/tron-legacy/");
+const asked = new URLSearchParams(location.search);
+if (Object.hasOwn(catalog.shaders, asked.get("shader"))) $("shader").value = asked.get("shader");
+loadFilm(asked.get("film") || "../themes/tron-legacy/");

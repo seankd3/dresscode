@@ -1089,6 +1089,7 @@ APP_READERS = {
 def main():
     ap = argparse.ArgumentParser(description="Build and verify Omarchy Live Themes from colors.toml.")
     ap.add_argument("themes", nargs="*", help="Theme directories containing colors.toml")
+    ap.add_argument("--standalone", action="store_true", help="include app files even if a stock theme of this name is installed")
     ap.add_argument("--contract", action="store_true", help="Emit only theme.json and theme.css")
     ap.add_argument("--check", action="store_true", help="Verify contract guarantees without writing")
     ap.add_argument("--app", help="With --check and --theme, audit a third-party app CSS file")
@@ -1127,7 +1128,7 @@ def main():
             _, files = generate_files(tdir, contract_only=args.contract)
             stock = STOCK_THEMES / tdir.resolve().name
             for name, stock_wins in TARGETS:
-                if stock_wins and (stock / name).is_file():
+                if not args.standalone and stock_wins and (stock / name).is_file():
                     files.pop(name, None)
                     (tdir / name).unlink(missing_ok=True)
             for name, content in files.items():

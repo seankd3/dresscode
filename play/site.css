@@ -40,7 +40,7 @@ body.play { height: 100dvh; display: flex; flex-direction: column; }
 .side h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 0; display: flex; justify-content: space-between; gap: 8px; }
 .hint { font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; }
 .row { display: flex; gap: 8px; align-items: center; }
-input, textarea, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+input, select, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
 input { flex: 1; min-width: 0; padding: 6px 8px; }
 button { padding: 6px 10px; cursor: pointer; }
 .tools button { background: color-mix(in srgb, var(--panel) 80%, transparent); backdrop-filter: blur(8px); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -51,7 +51,13 @@ button:hover { border-color: var(--accent); }
 .films button { width: 100%; padding: 0; overflow: hidden; display: flex; flex-direction: column; text-align: left; }
 .films img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #000; }
 .films span { padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-textarea { min-height: 260px; resize: vertical; padding: 8px; font: 12px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; white-space: pre; tab-size: 4; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: var(--muted); }
+.pair select { width: 100%; padding: 9px 5px; }
+#source { white-space: pre; max-height: 260px; overflow: auto; font-size: 12px; }
+#share { font-size: 13px; }
+summary { cursor: pointer; }
+.films button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .log { margin: 0; color: var(--bad); font-size: 12px; white-space: pre-wrap; }
 .log:empty { display: none; }
 .side > .row { flex-wrap: wrap; }

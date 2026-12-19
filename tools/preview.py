@@ -31,6 +31,7 @@ import quickjs
 from PIL import Image
 
 import materials
+import framework
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGICAL = (2304, 1440)
@@ -52,6 +53,7 @@ void main() {
 # The plugin links one of these after the film's shader (plugin/main-*.glsl).
 DITHER = (ROOT / "plugin/dither.glsl").read_text()
 BACKDROP_MAIN = DITHER + (ROOT / "plugin/main-backdrop.glsl").read_text()
+FIELD_MAIN = (ROOT / "plugin/main-field.glsl").read_text()
 FRAME_MAIN = (ROOT / "plugin/main-frame.glsl").read_text()
 FROST = (ROOT / "plugin/frost.glsl").read_text().replace("#version 300 es", "#version 330 core")
 # Hyprland's own window shader, from the installed build's headers, as the
@@ -148,14 +150,18 @@ def still(theme):
 @functools.cache
 def film(theme):
     """The source of the shader the engine draws for a theme (tools/film)."""
-    return Path(subprocess.run([ROOT / "tools/film", theme], check=True, text=True, capture_output=True).stdout.strip()).read_text()
+    image = next((p for p in sorted((theme / "backgrounds").glob("*"))
+                  if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png") and p.name != "omarchy.webp"), None)
+    if image and image.with_suffix(".frag").is_file():
+        return image.with_suffix(".frag").read_text()
+    return framework.compile_shader(framework.original(theme))
 
 
 def framed(theme):
     return re.search(r"\bvec4\s+frame\s*\(", film(theme)) is not None
 
 
-def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=None, voice=0.0, world=None):
+def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=None, voice=0.0, world=None, stepping=False):
     """The film's program in `ctx` with everything the plugin would give it,
     as a function that draws it over the bound framebuffer. velocity: (vx, vy)
     per window; impulses: (x, y, age, strength, kind,
@@ -164,10 +170,11 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     backdrop, reading `world`, the backdrop drawn at half size, as the
     plugin's frames do."""
     contract = (ROOT / "plugin/contract.glsl").read_text().replace("#version 300 es", "#version 330 core")
-    source = contract + "\n#line 1\n" + film(theme) + (BACKDROP_MAIN if frame is None else FRAME_MAIN)
+    source = contract + "\n#line 1\n" + film(theme) + (FIELD_MAIN if stepping else BACKDROP_MAIN if frame is None else FRAME_MAIN)
     program = ctx.program(vertex_shader=VERTEX, fragment_shader=source)
     if frame is not None:
-        program["frameWindow"].value = frame
+        if "frameWindow" in program:
+            program["frameWindow"].value = frame
         program["frameAlpha"].value = 1.0
         if "frameBorder" in program:
             program["frameBorder"].value = 2.0
@@ -238,12 +245,49 @@ def scene(ctx, theme, t, windows, focused, velocity=None, impulses=(), frame=Non
     quad = ctx.buffer(np.array([0, 0, 1, 0, 0, 1, 1, 1], dtype="f4").tobytes())
     vao = ctx.vertex_array(program, [(quad, "2f", "pos")])
 
-    def draw():
+    # A draw owns its field, so frames in a video share history, while a
+    # different selection or another snapshot always starts with clean state.
+    step = None
+    if not stepping and re.search(r"\bvec4\s+stepField\s*\(", film(theme)):
+        size = tuple(max(1, n // 4) for n in PIXELS)
+        buffers = [ctx.texture(size, 4, dtype="f2") for _ in range(2)]
+        for texture in buffers:
+            texture.repeat_x = texture.repeat_y = False
+        targets = [ctx.framebuffer([texture]) for texture in buffers]
+        step = scene(ctx, theme, t, windows, focused, velocity, impulses, voice=voice, stepping=True)
+    index = 0
+    last_time = None
+
+    def draw(now=t, previous=None):
+        nonlocal index, last_time
         fits(ctx.viewport[2:])
+        elapsed = 0 if last_time is None else now - last_time
+        if step:
+            target = ctx.fbo
+            if last_time is None:
+                targets[index].clear()
+            steps = 1 if last_time is None else max(0, round(now * 120) - round(last_time * 120))
+            for _ in range(min(steps, 4)):
+                targets[1-index].use()
+                step(now, buffers[index])
+                index = 1-index
+            target.use()
+            previous = buffers[index]
+        last_time = now
+        if "time" in program:
+            program["time"].value = now
+        if "dt" in program:
+            program["dt"].value = 1 / 120 if stepping else elapsed
+        if previous is not None:
+            if "field" in program:
+                previous.use(len(textures))
+                program["field"].value = len(textures)
+            if "fieldSize" in program:
+                program["fieldSize"].value = previous.size
         # Drawn coarser than the screen, a pixel takes the mean over its
         # width (contract.glsl's spread).
         if "spread" in program:
-            program["spread"].value = 0.0 if ctx.viewport[2] >= PIXELS[0] else LOGICAL[0] / ctx.viewport[2]
+            program["spread"].value = 0.0 if stepping or ctx.viewport[2] >= PIXELS[0] else LOGICAL[0] / ctx.viewport[2]
         window_data.bind_to_uniform_block(0)
         for unit, texture in enumerate(textures):
             texture.use(unit)
@@ -413,9 +457,13 @@ def glass(theme, image, t, windows, focused, border=True, **answers):
         side = w // 4
         draw.rectangle((0, 0, side - 1, h), fill=ink("dark_background" if "dark_background" in colors else "background"))
         for row in range(6):
-            ty = 60 + row * 44
-            draw.rectangle((24, ty, side - 24 - 20 * (row % 3), ty + 14), fill=ink("muted" if row % 2 else "foreground"))
-            draw.rectangle((side + 50, ty, side + 50 + int((w - side) * (0.75 - 0.08 * (row % 3))), ty + 14), fill=ink("muted" if row % 3 == 2 else "foreground"))
+            ty = round((60 + row * 44) * scale)
+            pad = max(1, min(side // 6, round(24 * scale)))
+            height = max(1, round(14 * scale))
+            if side > 4 * pad:
+                draw.rectangle((pad, ty, side - pad * (1 + row % 3), ty + height), fill=ink("muted" if row % 2 else "foreground"))
+            draw.rectangle((side + 2 * pad, ty, side + int((w - side) * (0.85 - 0.08 * (row % 3))), ty + height),
+                           fill=ink("muted" if row % 3 == 2 else "foreground"))
         tex = ctx.texture((w, h), 4, app.tobytes())
         tex.use(0)
         program["box"].value = (x, y, w, h)
@@ -440,19 +488,64 @@ def storyboard():
             for m in model("storyboard", LOGICAL, BAR, GAP)]
 
 
+def snapshot(theme, t, windows, focused, **extra):
+    image, _ = render(theme, t, windows, focused, **extra)
+    shown = glass(theme, image, t, windows, focused, border=not framed(theme), **extra)
+    return with_frames(theme, shown, t, windows, focused, **extra)
+
+
 def answers(theme, t, out):
     """The four storyboard frames side by side, two by two, at half size."""
     tiles = []
     for _, wins, f, extra in storyboard():
-        image, _ = render(theme, t, wins, f, **extra)
-        shown = with_frames(theme, glass(theme, image, t, wins, f, border=not framed(theme), **extra), t, wins, f, **extra)
+        shown = snapshot(theme, t, wins, f, **extra)
         tiles.append(shown.resize((PIXELS[0] // 2, PIXELS[1] // 2)))
     sheet = Image.new("RGB", PIXELS)
     for k, tile in enumerate(tiles):
         sheet.paste(tile, ((k % 2) * PIXELS[0] // 2, (k // 2) * PIXELS[1] // 2))
     path = out / f"{theme.name}-answers-{t:g}.png"
     sheet.save(path)
-    print(path)
+    return path
+
+
+def motion(theme, path, seconds, fps=30):
+    """Stream frames to the encoder, retaining one program and simulation."""
+    ctx = moderngl.create_standalone_context(backend="egl", require=330)
+    draw = scene(ctx, theme, 0, [], 0)
+    target = ctx.simple_framebuffer(PIXELS, components=4)
+    target.use()
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+               "-s", "%dx%d" % PIXELS, "-r", str(fps), "-i", "-", "-vf", "vflip",
+               "-an", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-y", path]
+    try:
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
+            for n in range(seconds * fps):
+                draw(n / fps)
+                encoder.stdin.write(target.read(components=3))
+        if encoder.returncode:
+            raise subprocess.CalledProcessError(encoder.returncode, command)
+    finally:
+        ctx.release()
+
+
+def benchmark(theme):
+    """Raw GPU timer samples for a backdrop and any field substeps."""
+    ctx = moderngl.create_standalone_context(backend="egl", require=330)
+    target = ctx.simple_framebuffer(PIXELS, components=4)
+    results = {}
+    for name, windows, focused, extra in storyboard():
+        draw = scene(ctx, theme, 12, windows, focused, **extra)
+        target.use()
+        draw()
+        samples = []
+        for n in range(1, 10):
+            query = ctx.query(time=True)
+            with query:
+                draw(12 + n / 60)
+            samples.append(query.elapsed / 1e6)
+        results[name] = {"median_ms": sorted(samples)[len(samples)//2], "samples_ms": samples}
+    ctx.release()
+    return results
 
 
 def main():
@@ -461,7 +554,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if "--answers" in sys.argv:
         for t in [float(a) for a in sys.argv[2:] if a != "--answers"] or [12.0]:
-            answers(theme, t, out)
+            print(answers(theme, t, out))
         return
     times = [float(t) for t in sys.argv[2:]] or [12.0]
     for t in times:

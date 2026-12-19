@@ -12,9 +12,9 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 case ${1:-} in
-  ""|--update-engine) remove="" ;;
+  ""|--update-engine|--selector-only) remove="" ;;
   --uninstall) remove=1 ;;
-  *) echo "usage: ./install [--update-engine | --uninstall]" >&2; exit 2 ;;
+  *) echo "usage: ./install [--update-engine | --selector-only | --uninstall]" >&2; exit 2 ;;
 esac
 
 # What is this install's own: its engine, every link into this checkout's
@@ -86,16 +86,51 @@ take_line() {
   fi
   rewrite "$1" "$c"
 }
-# Line $2 put into JSONC file $1 once, just after its line that is only its
-# opening brace; a file with no such line is left as it is.
-put_entry() {
-  grep -qxF "$2" "$1" && return
-  if grep -qx '{' "$1"; then
-    put_line "$1" "$2" '{'
-  else
-    echo "$1 has no line that is only {, so it is left as it is; add this line inside its braces: $2" >&2
+# Retire the old editor only where this installer put it. Relinquish the
+# records too, so a later uninstall cannot remove a replacement or an edit
+# which happens to match an earlier release. Leave saved versions alone.
+retire_studio() {
+  [[ -f $state/record ]] || return 0
+  local panel=~/.config/omarchy/plugins/cinema.studio share=~/.local/share/omarchy-cinema
+  local entry menu keep row kind path was
+  entry='  "appearance.theme-studio": {"icon":"󰏘","label":"Theme Studio","aliases":["studio","theme-studio","editor"],"description":"Material, light, lens and palette, live over the desktop","action":"omarchy-shell shell summon cinema.studio"},'
+  menu=$(realpath -m ~/.config/omarchy/extensions/omarchy-menu.jsonc)
+  if [[ ! -L $panel && ! -L $panel/manifest.json ]] && ours "$panel/manifest.json"; then
+    timeout 5 omarchy-plugin-disable cinema.studio >/dev/null 2>&1 || true
+  fi
+  keep=$(mktemp "$state/record.XXXXXX")
+  while IFS= read -r row; do
+    IFS=$'\t' read -r kind path was <<<"$row"
+    if [[ $kind == line && $path == "$menu" && $was == "$entry" ]]; then
+      if [[ -f $path ]] && grep -qxF "$entry" "$path"; then take_line "$path" "$entry"; fi
+    elif [[ $kind == made && ( $path == "$panel" || $path == "$panel/"* || $path == "$share/studio-root" || $path == "$share/tools/studio-ctl" ) ]]; then
+      [[ ! -L $path && $(realpath -m "$path") == "$path" ]] || continue
+      if [[ $was == dir ]]; then
+        rmdir "$path" 2>/dev/null || true
+      elif ours "$path"; then
+        rm -- "$path"
+      fi
+    else
+      printf '%s\n' "$row" >>"$keep"
+    fi
+  done < <(tac "$state/record")
+  tac "$keep" >"$keep.ordered"
+  mv "$keep.ordered" "$state/record"
+  rm "$keep"
+}
+install_selector() {
+  retire_studio
+  [[ -z $remove ]] || return 0
+  local launcher=~/.local/share/omarchy-cinema/tools/select menu=~/.config/omarchy/extensions/omarchy-menu.jsonc entry
+  printf '#!/bin/bash\nexec %q select\n' "$here/tools/live-theme" | made "$launcher" 755
+  ours "$launcher" || return 0
+  entry='  "appearance.theme-shader": {"icon":"󰏘","label":"Theme + Shader","aliases":["shader","cinema"],"description":"Pick colors and wallpaper, then an effect","action":"omarchy-launch-tui --title=Cinema ~/.local/share/omarchy-cinema/tools/select"},'
+  if [[ ! -e $menu && ! -L $menu ]]; then made "$menu" <<<$'{\n}'; fi
+  if [[ -f $menu ]] && ! grep -qF '"appearance.theme-shader"' "$menu" && grep -qx '{' "$menu"; then
+    put_line "$(readlink -f "$menu")" "$entry" '{'
   fi
 }
+if [[ ${1:-} == --selector-only ]]; then install_selector; exit 0; fi
 
 hypr=~/.config/hypr/hyprland.lua
 # The engine this session loads, one of two: the package's once it is
@@ -503,37 +538,7 @@ exec python3 -B "$builder" --contract "$theme" >/dev/null
 EOF
 fi
 
-# Theme Studio in the shell: a panel (shell-plugin/cinema.studio) that the
-# menu's Appearance > Theme Studio summons over the desktop, and its door to
-# the theme, tools/studio-ctl, which builds with the checkout studio-root
-# names. The plugin's files are copied: the shell refuses a link in a plugin.
-# The menu entry is a line of the user's menu just after its opening brace
-# (Omarchy's JSONC drops a trailing comma), so a menu of the user's own keeps
-# every entry of theirs, and the uninstall takes out only that line. The
-# shell loads a panel of the user's once it is enabled, which only the
-# running shell does; Qt6 caches compiled QML by URL even across reloadPlugins,
-# so when an already-installed Panel.qml changes we restart the shell cleanly.
-menu=~/.config/omarchy/extensions/omarchy-menu.jsonc
-entry='  "appearance.theme-studio": {"icon":"󰏘","label":"Theme Studio","aliases":["studio","theme-studio","editor"],"description":"Material, light, lens and palette, live over the desktop","action":"omarchy-shell shell summon cinema.studio"},'
-if [[ -z $remove ]]; then
-  made ~/.local/share/omarchy-cinema/tools/studio-ctl 755 <"$here/tools/studio-ctl"
-  echo "$here" | made ~/.local/share/omarchy-cinema/studio-root
-  panel_before=$(find ~/.config/omarchy/plugins/cinema.studio -maxdepth 1 -name '*.qml' -exec sha256sum {} + 2>/dev/null | sort || true)
-  while IFS= read -r file; do
-    made ~/.config/omarchy/plugins/cinema.studio/"$file" <"$here/shell-plugin/cinema.studio/$file"
-  done < <(find "$here/shell-plugin/cinema.studio" -type f -printf '%P\n' | sort)
-  panel_after=$(find ~/.config/omarchy/plugins/cinema.studio -maxdepth 1 -name '*.qml' -exec sha256sum {} + 2>/dev/null | sort || true)
-  made "$menu" <<<$'{\n}'
-  put_entry "$(readlink -f "$menu")" "$entry"
-  if ! { timeout 5 omarchy-shell -q shell rescanPlugins && timeout 5 omarchy-plugin-enable cinema.studio \
-    && timeout 5 omarchy-shell -q shell reloadPlugins; } >/dev/null 2>&1; then
-    echo "Theme Studio's panel waits for the shell: once logged in, run omarchy plugin enable cinema.studio" >&2
-  elif [[ -n $panel_before && $panel_before != "$panel_after" ]] && running && command -v omarchy-restart-shell >/dev/null; then
-    omarchy-restart-shell >/dev/null 2>&1 || true
-  fi
-else
-  timeout 5 omarchy-plugin-disable cinema.studio >/dev/null 2>&1 || true
-fi
+install_selector
 
 # Foot is glass under a film too: Hyprland blurs, and so turns to glass,
 # only a window whose background is see-through, and foot asks for blur
