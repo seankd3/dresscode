@@ -257,7 +257,7 @@ minutes:
     `colors.toml` alone.
   - `tools/live-theme publish optical-prism ../omarchy-optical-prism-theme` builds a
     local Git repository from the committed theme. Include a still wallpaper
-    in `backgrounds/` and use `tools/theme-previews <slug>` for a missing thumbnail. Test the repo
+    in `backgrounds/` and use `tools/theme-previews <slug>` to capture its preview. Test the repo
     with `omarchy theme install` in a clean profile.
   - `tools/live-theme check-app path/to/app.css` audits any third-party app's
     stylesheet against light (`wii`) and dark (`tron-legacy`) contracts.

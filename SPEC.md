@@ -345,11 +345,10 @@ checkout as throwaway copies, none of your other files and no route to your
 session (no compositor, Hyprland socket, bus, `/run` or network of yours), and
 every process ends with it. A Hyprland nested in the session drew only while
 its window was on screen, and Hyprland's own headless outputs ask NVIDIA
-for linear buffers it cannot render to. Picker thumbnails are independent of the test desktop.
-`tools/theme-previews` uses the installed Omarchy theme switcher and its
-`omarchy-menu-images` thumbnail cache in an isolated home. The native JPEG
-becomes `preview.jpg` unchanged. A missing converter fails the command.
-Existing screenshots stay in place.
+for linear buffers it cannot render to. `tools/theme-previews` captures each
+theme's `preview.png` there, as Omarchy's stock previews are staged: Neovim,
+btop, a file listing and Files, two by two under the bar at 2560x1440, with
+the film applied. Omarchy's theme switcher makes its thumbnail from that file.
 
 ## Layout and install
 

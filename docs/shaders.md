@@ -73,8 +73,8 @@ filename to restrict the base to one image. Use only trusted shader sources.
   a fallback still. Static and video mode bake the shader into wallpaper
   media and omit executable shader files. Omarchy plays video via OWE.
 - `--gallery` uses the native switcher's media selection and JPEG conversion.
-  For a directory without a preview, `tools/theme-previews DIR` uses those
-  same commands. Existing previews take priority and are never overwritten.
+  Existing previews take priority and are never overwritten. A bundled
+  theme's own preview is a desktop capture from `tools/theme-previews`.
 - `apply THEME --shader NAME --trust` registers a separate local copy and
   runs Omarchy's theme setter. Live mode needs Cinema already loaded for
   reactive effects. Choose `--mode static` or `--mode video` without it.
