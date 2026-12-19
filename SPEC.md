@@ -153,7 +153,7 @@ restore it. Unchanged glass keeps its compiled shaders, and an update on a
 stock theme leaves Hyprland's shaders alone. The local installer retains
 the previous files until the bridge accepts the update. On rejection, it
 restores the original inodes before the next theme refresh. Only a
-successful preparation retires the old timers, feed and GL resources and advances `engine_generation`. A new login starts at
+successful preparation retires the old timers, feed and GL resources and advances `engine_generation`. A newly loaded bridge starts at
 one. This is an in-process update of trusted code. A native crash or a
 GPU hang cannot be rolled back by the bridge.
 
@@ -394,7 +394,7 @@ HUD widgets and data readouts; a full-screen post-process shader.
 
 ## Acceptance
 
-1. `./install` builds and links; after a login the plugin is loaded with no
+1. `./install` builds and links; the plugin is then loaded with no
    config errors, and `omarchy theme set jarvis` draws its backdrop.
 2. Dragging and resizing a window, workspace slides and focus changes: the
    backdrop follows in the same frame (by eye on the real machine).

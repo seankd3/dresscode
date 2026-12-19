@@ -8,6 +8,7 @@
 #
 #   nested_start     Hyprland up, the plugin loaded
 #   plugin_load      after engine_load=later: the plugin loaded into it
+#   plugin_unload    and unloaded from it again
 #   apply <dir>      a theme applied as a switch does, its glass shown
 #   cinema [filter]  `hyprctl cinema` (the plugin's state), through jq
 #   dispatch <lua>   a Hyprland dispatcher
@@ -90,11 +91,18 @@ EOF
 }
 
 # The config names the plugin from now on, as film.lua's line does when it
-# is added in a session, and Hyprland loads it on the reload.
+# is added in a session, and Hyprland loads it on the reload. plugin_unload
+# takes the line away again, and Hyprland unloads the plugin.
 plugin_load() {
   echo "$later" >>"$run/hyprland.lua"
   hyprctl reload >/dev/null || fail "hyprctl reload failed"
   hyprctl plugin list | grep -q '^Plugin backdrop ' || fail "the plugin did not load into the running Hyprland"
+}
+plugin_unload() {
+  grep -vxF "$later" "$run/hyprland.lua" >"$run/hyprland.lua.new"
+  mv "$run/hyprland.lua.new" "$run/hyprland.lua"
+  hyprctl reload >/dev/null || fail "hyprctl reload failed"
+  [[ $(hyprctl plugin list) == "no plugins loaded" ]] || fail "the plugin stayed in the running Hyprland"
 }
 
 # A read during a config reload can answer before the plugin's command is

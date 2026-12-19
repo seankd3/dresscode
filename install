@@ -228,6 +228,7 @@ if [[ ${1:-} == --update-engine && $disabled == false ]] && ! grep -qxF "$film" 
   echo "Run ./install once to set up Cinema before updating the engine." >&2
   exit 1
 fi
+named() { grep -qxF -e "$film" -e "$plugin" "$hypr"; }
 # Validate the installed renderer before a config edit or a theme refresh
 # can make the current one reread new inputs. Package files belong to pacman.
 if [[ -z $remove ]]; then
@@ -237,10 +238,12 @@ if [[ -z $remove ]]; then
     make -s -C "$here/plugin"
     (
       cd "$here/plugin"
-      if $disabled; then export OMARCHY_THEME_HEADLESS=1; fi
+      # A first install's line goes in below, and its theme refresh loads
+      # the engine: until the config names it there is nothing to activate.
+      if $disabled || ! named; then export OMARCHY_THEME_HEADLESS=1; fi
       ./install-engine build "$engine" --activate
     )
-  elif ! $disabled; then
+  elif ! $disabled && named; then
     "$here/plugin/install-engine" --activate-only
   fi
 fi
