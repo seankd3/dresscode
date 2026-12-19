@@ -1,7 +1,7 @@
 #!/bin/bash
 # Benches yield to the person at the screen. Every run of these tools that
-# draws on the GPU (previews, benches, the hidden desktop, theme previews,
-# fresh-user, smoothness) goes through here: each tool, started outside it,
+# draws on the GPU (previews, the hidden desktop, theme previews,
+# fresh-user) goes through here: each tool, started outside it,
 # starts again inside it.
 #
 #   tools/yield <command> [args...]       runs it now if it fits, else queues it

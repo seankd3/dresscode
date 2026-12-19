@@ -26,8 +26,6 @@ import moderngl
 import numpy as np
 from PIL import Image
 
-import framework
-
 ROOT = Path(__file__).resolve().parent.parent
 LOGICAL = (2304, 1440)
 PIXELS = (2880, 1800)
@@ -69,7 +67,6 @@ def checked(make):
 moderngl.Context.framebuffer = checked(moderngl.Context.framebuffer)
 
 
-# gpu-bench can import several checkouts into one process.
 import importlib.util
 spec = importlib.util.spec_from_file_location("canvas", ROOT / "tools/canvas.py")
 canvas = importlib.util.module_from_spec(spec)
@@ -105,7 +102,7 @@ def film(theme):
                   if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png") and p.name != "omarchy.webp"), None)
     if image and image.with_suffix(".frag").is_file():
         return image.with_suffix(".frag").read_text()
-    return framework.compile_shader(framework.original(theme))
+    return Path(subprocess.run([ROOT / "tools/film", theme], capture_output=True, text=True, check=True).stdout.strip()).read_text()
 
 
 def framed(theme):

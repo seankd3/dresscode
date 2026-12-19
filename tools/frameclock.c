@@ -14,7 +14,7 @@
 // a buffer ("c <ns> <digest>": the digest is a hash of the frame read back at
 // a sixteenth of its size each way, so two frames with the same digest look
 // the same), on CLOCK_MONOTONIC, appending a line at a time so other writers
-// can share the file (tools/smoothness and tools/fresh-user read it; a
+// can share the file (tools/fresh-user reads it; a
 // vblank past the last count means the log stopped, not that a frame was
 // missed).
 //

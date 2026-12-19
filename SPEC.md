@@ -21,12 +21,6 @@ scale 1.25, Omarchy 4 (Quickshell shell, Hyprland 0.57.1 with Lua config).
 
 ## Shape
 
-[Shader authoring and mix selection](docs/shaders.md) compile to the
-existing engine contract. Only the selected palette supplies app colors.
-An explicit shader replaces any per-wallpaper or lens selection in a copy.
-All persistent passes read the previous tick, sharing the field's existing
-memory and fixed time step. This keeps the compositor unchanged.
-
 A theme stays a theme directory. A film theme adds **`backdrop.frag`**, a
 fragment shader written against `plugin/contract.glsl`, or names a **lens**
 (below) in its `colors.toml`, which the **backdrop plugin** draws; the plugin itself belongs to the session, not the theme (see

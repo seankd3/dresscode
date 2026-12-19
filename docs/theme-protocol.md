@@ -233,29 +233,3 @@ quoted keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,
 `label_font`, `label_case`, `label_tracking`, `label_weight`, `alert`,
 `motion`) plus an optional `backdrop.frag`. Run `tools/live-theme check <dir>`
 to verify all four guarantees before publishing.
-
-## 7. App icons: material icon sets
-
-An Omarchy icon set is a directory of `<icon name>.svg.tpl` templates, named
-after each desktop entry's `Icon=`. Omarchy draws the applied set in the
-applied theme's colors at every theme switch (`omarchy-theme-set-icons`), from
-roles it derives from `colors.toml` (`omarchy-theme-icon-palette`). A theme
-ships no icons, so every set works with every theme.
-
-`tools/icon-sets.py` writes three sets of M tiles by N glyphs:
-
-- The tiles (`glass`, `hud`, `porcelain`) are SVG bodies in the `SHELLS` table.
-  They draw from the roles that hold in any theme: `icon_paper` is always the
-  light neutral and `icon_contrast` always the dark one, and `icon_body`
-  follows the theme's mode. They also use Omarchy's `{{ mix a b N% }}` tokens.
-- The glyphs are every template in Omarchy's papercraft set. Each glyph is
-  fitted into the tile from its own `viewBox`, so a new papercraft icon gets a
-  tile at the next build with no change here.
-- With `--fill-gaps`, each shown desktop entry whose `Icon=` has no glyph gets
-  its installed icon in the tile: hicolor's SVG (its ids made its own), else
-  its largest PNG on a badge tinted with `icon_main`. An `Icon=` given as a
-  path is not reached by any icon set; `--list-gaps` names those too.
-
-A new tile is one more row in `SHELLS`. Check it in a light and a dark theme
-with `omarchy-icons-preview <set-dir> <out.png> <theme-dir>`, which draws a
-set off screen.

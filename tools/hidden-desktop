@@ -28,8 +28,8 @@
 # and gets one hypr.* directory per run (Hyprland's sockets and log),
 # desktop.log (what the desktop's own processes said) and frames.log (when
 # each frame was shown, on frameclock's 60 Hz vblanks, and the backdrop's time
-# in it; tools/smoothness reads it). The desktop is
-# 2880x1800 at 1.25, unless --size and --scale say otherwise.
+# in it). The desktop is 2880x1800 at 1.25, unless --size and --scale say
+# otherwise.
 #
 # Each wait lasts as long as what it waits for is alive, however loaded the
 # machine is; the whole run's deadline is tools/yield's, which it runs in.

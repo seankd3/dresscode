@@ -1,20 +1,13 @@
 #!/bin/bash
-# Unified developer CLI for Omarchy Live Themes: scaffold, build, verify,
-# audit third-party apps and preview live themes.
+# Developer CLI for Omarchy Live Themes: scaffold, build, check, audit
+# third-party apps and preview live themes.
 #
 #   tools/live-theme new <slug-or-dir> [--light|--dark]
 #   tools/live-theme build [theme-dir...]
-#   tools/live-theme check [theme-dir...]
+#   tools/live-theme check [slug-or-dir...]
 #   tools/live-theme check-app <css-file> [theme-dir]
-#   tools/live-theme preview <theme-dir> [seconds|--answers]
+#   tools/live-theme preview <theme-dir> [seconds...|--answers]
 #   tools/live-theme osd <theme-dir>
-#   tools/live-theme select  (up/down theme, left/right shader)
-#   tools/live-theme list [--json]
-#   tools/live-theme benchmark THEME [--shader NAME]
-#   tools/live-theme package THEME OUT [--shader NAME] [--mode live|static|video]
-#   tools/live-theme apply THEME [--shader NAME] --trust
-#   tools/live-theme help-framework
-#   tools/live-theme icons [build|list-gaps] [icon-sets.py options]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -207,8 +200,12 @@ case "$cmd" in
     for t in "${targets[@]}"; do
       python3 "$here/tools/folders.py" "$t" >/dev/null
     done ;;
-  check|list|package|apply|benchmark|select)
-    exec python3 "$here/tools/compose.py" "$cmd" "$@" ;;
+  check)
+    targets=()
+    for t in "$@"; do [[ $t == */* ]] && targets+=("$t") || targets+=("$here/themes/$t"); done
+    ((${#targets[@]})) || mapfile -t targets < <(default_themes)
+    "$here/tools/check-film" "${targets[@]}"
+    python3 "$here/tools/theme-build.py" --check "${targets[@]}" ;;
   check-app)
     css=${1:?usage: live-theme check-app <css-file> [theme-dir]}
     if [[ -n ${2:-} ]]; then
@@ -219,19 +216,9 @@ case "$cmd" in
     fi
     echo "$css: OK" ;;
   preview)
-    exec python3 "$here/tools/compose.py" preview "$@" ;;
+    exec uv run -q "$here/tools/preview.py" "$@" ;;
   osd)
     exec "$here/tools/osd-preview" "$@" ;;
-  help-framework)
-    exec python3 "$here/tools/compose.py" --help ;;
-  icons)
-    action=${1:-build}
-    shift || true
-    case "$action" in
-      build) exec python3 "$here/tools/icon-sets.py" --fill-gaps "$@" ;;
-      list-gaps) exec python3 "$here/tools/icon-sets.py" --list-gaps "$@" ;;
-      *) echo "live-theme: icons build|list-gaps, not '$action'" >&2; exit 2 ;;
-    esac ;;
   help | -h | --help)
     sed -n '2,/^[^#]/{/^#/s/^# \{0,1\}//p}' "$0" ;;
   *)
