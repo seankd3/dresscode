@@ -41,7 +41,8 @@ if [[ ${1:-} == --inside ]]; then
   fi
   # btop in the theme's own colors, whatever the user's config says. In the
   # sandbox it reads its battery's time left as 106751991167300d, and its
-  # process list is the hidden desktop's own, so neither is shown.
+  # process list is the hidden desktop's own, so neither is shown. Nor are
+  # the disks: the sandbox sees the real machine's mounts.
   conf=~/.config/btop/btop.conf
   mkdir -p "${conf%/*}" && touch "$conf"
   while read -r key value; do
@@ -51,6 +52,7 @@ color_theme "current"
 theme_background true
 truecolor true
 show_battery false
+show_disks false
 shown_boxes "cpu mem net"
 BTOP
 
@@ -65,7 +67,7 @@ BTOP
   # be started afresh (fresh, below).
   open cinema-btop "foot --app-id=cinema-btop sh -c 'echo \$\$ >$XDG_RUNTIME_DIR/cinema-btop.pid; while :; do btop; done'"
   focus cinema-nvim
-  open cinema-ls "foot --app-id=cinema-ls -D '$here' bash -ic 'eza -lh --group-directories-first --icons=auto; exec bash -i'"
+  open cinema-ls "foot --app-id=cinema-ls -D '$here' bash -ic 'eza -lh --no-user --group-directories-first --icons=auto; exec bash -i'"
   focus cinema-btop
   open "${files[@]}"
   focus cinema-nvim
