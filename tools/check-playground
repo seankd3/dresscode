@@ -38,7 +38,7 @@ with sync_playwright() as driver:
     original = page.locator("#source").text_content()
     assert "vec4 backdrop(" in original
     assert page.locator("#films button").count()
-    assert page.locator('#films img[src$="liquid-glass/preview.jpg"]').count() == 1
+    assert page.locator('#films img[src$="liquid-glass/preview.png"]').count() == 1
     for selector in ("#load button", "#films button"):
         page.locator(selector).first.click()
         page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')")

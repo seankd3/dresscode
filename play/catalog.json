@@ -6,7 +6,7 @@
     "drafting-table": {
       "image": "0-drafting-table.webp",
       "glyphs": true,
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "ethereal": {},
     "evangelion": {
@@ -20,7 +20,7 @@
     },
     "ferrofluid": {
       "image": "0-ferrofluid.webp",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "flexoki-light": {},
     "gruvbox": {
@@ -30,7 +30,7 @@
     "jade-horse": {},
     "jarvis": {
       "image": "0-jarvis.png",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "kanagawa": {
       "preview": "preview.png"
@@ -38,7 +38,7 @@
     "last-horizon": {},
     "liquid-glass": {
       "image": "0-liquid-glass.png",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "lumon": {},
     "lupine": {},
@@ -53,11 +53,11 @@
     },
     "oblivion": {
       "image": "0-tower.png",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "optical-prism": {
       "image": "0-optical-prism.webp",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "retro-82": {},
     "ristretto": {},
@@ -71,7 +71,7 @@
     "tektronix": {
       "image": "0-tektronix.webp",
       "glyphs": true,
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     },
     "the-matrix": {
       "image": "0-rain.png",
@@ -93,7 +93,7 @@
     },
     "zen-pond": {
       "image": "0-zen-pond.webp",
-      "preview": "preview.jpg"
+      "preview": "preview.png"
     }
   },
   "shaders": {

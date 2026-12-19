@@ -1,19 +1,133 @@
-#!/usr/bin/env python3
-"""Generate missing theme thumbnails using the installed Omarchy switcher."""
-import argparse
-from pathlib import Path
-from framework import themes
-from thumbnails import thumbnail
+#!/bin/bash
+# Captures each film theme's preview for Omarchy's theme picker from a real
+# desktop that is never on screen (tools/hidden-desktop --fresh: a new Omarchy
+# user's, so it shows what anyone gets, logged in with the film applied): the
+# stock previews' four windows (nvim, btop, a file listing and Files: Folio,
+# or Nautilus where Folio is not installed, two by two) at their 2560x1440,
+# under the bar.
+#
+#   tools/theme-previews [slug ...]
+#
+# Writes themes/<slug>/preview.png, for every film theme unless slugs are given.
+set -euo pipefail
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("themes", nargs="+", help="bundled slug or packaged theme directory")
-args = parser.parse_args()
-for name in args.themes:
-    folder = themes().get(name, Path(name).resolve())
-    if not (folder / "colors.toml").is_file():
-        parser.error(f"{folder}: missing colors.toml")
-    if any(folder.glob("preview.*")):
-        parser.error(f"{folder}: already has a preview")
-    dest = folder / "preview.jpg"
-    thumbnail(folder, dest)
-    print(dest)
+here=$(cd "$(dirname "$0")/.." && pwd)
+
+if [[ ${1:-} == --inside ]]; then
+  slug=$2 out=$3
+  hyprctl plugin list | grep -q '^Plugin backdrop ' || { echo "theme-previews: the backdrop plugin did not load" >&2; exit 1; }
+
+  # Apps start the way Omarchy starts them, from Hyprland, so they have its
+  # environment.
+  launch() {
+    hyprctl eval "hl.exec_cmd([[$1]])" >/dev/null
+  }
+  open() {
+    launch "$2"
+    until hyprctl -j clients | jq -e --arg class "$1" 'any(.class == $class)' >/dev/null; do sleep 0.1; done
+  }
+  focus() {
+    hyprctl eval "hl.dispatch(hl.dsp.focus({ window = 'class:^$1\$' }))" >/dev/null
+  }
+
+  # A home with Files' own folders, and only them.
+  mkdir -p ~/{Documents,Downloads,Music,Pictures,Videos}
+  # Files is Omarchy's Folio, or Nautilus on a system without it: its window
+  # class, then how it opens the home.
+  if command -v folio >/dev/null; then
+    files=(folio "folio '$HOME'")
+  else
+    files=(org.gnome.Nautilus "nautilus --new-window '$HOME'")
+  fi
+  # btop in the theme's own colors, whatever the user's config says. In the
+  # sandbox it reads its battery's time left as 106751991167300d, and its
+  # process list is the hidden desktop's own, so neither is shown.
+  conf=~/.config/btop/btop.conf
+  mkdir -p "${conf%/*}" && touch "$conf"
+  while read -r key value; do
+    sed -i "/^$key *=/d" "$conf" && echo "$key = $value" >>"$conf"
+  done <<'BTOP'
+color_theme "current"
+theme_background true
+truecolor true
+show_battery false
+shown_boxes "cpu mem net"
+BTOP
+
+  # The stock previews tile, whatever layout the hidden screen's workspace has
+  # saved (Omarchy gives each screen its own block of ten). Each new window
+  # splits the focused one along its longer side, so the second goes right of
+  # the first, and each column then splits in two.
+  workspace=$(hyprctl -j activeworkspace | jq -r .id)
+  hyprctl eval "o.workspace_mode({ workspace = '$workspace', mode = 'dwindle' })" >/dev/null
+  open cinema-nvim "foot --app-id=cinema-nvim -D '$here' nvim --listen '$XDG_RUNTIME_DIR/cinema-nvim' +40 -c 'set splitkeep=cursor' -c 'Neotree show' install"
+  # btop in a shell that starts it again whenever it ends, so its graph can
+  # be started afresh (fresh, below).
+  open cinema-btop "foot --app-id=cinema-btop sh -c 'echo \$\$ >$XDG_RUNTIME_DIR/cinema-btop.pid; while :; do btop; done'"
+  focus cinema-nvim
+  open cinema-ls "foot --app-id=cinema-ls -D '$here' bash -ic 'eza -lh --group-directories-first --icons=auto; exec bash -i'"
+  focus cinema-btop
+  open "${files[@]}"
+  focus cinema-nvim
+
+  # Long enough for btop to graph a few seconds, then until Files has drawn
+  # its folders: its window the same in two captures a second apart (Files'
+  # loading spinner turns). The world holds still behind its glass with
+  # animations off, its time standing still.
+  sleep 6
+  hyprctl eval 'hl.config({ animations = { enabled = false } })' >/dev/null
+  # A new user's first login greets them (Omarchy's first-run notices), and
+  # with no network in the sandbox nvim's plugins keep saying they cannot
+  # download (noice's message split): neither is the theme, and the notices
+  # cover btop. They can come at any time, so they go before each capture.
+  quiet() {
+    omarchy-shell -q notifications dismissAll
+    hyprctl dismissnotify >/dev/null
+    nvim --server "$XDG_RUNTIME_DIR/cinema-nvim" --remote-send "<Cmd>lua for _, w in ipairs(vim.api.nvim_list_wins()) do if vim.api.nvim_win_is_valid(w) and vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'noice' then pcall(vim.api.nvim_win_close, w, true) end end<CR>" || true
+  }
+  quiet
+  box=$(hyprctl -j clients | jq -r --arg class "${files[0]}" '.[] | select(.class == $class) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+  grim -g "$box" "$out/a.png"
+  until sleep 1; grim -g "$box" "$out/b.png"; cmp -s "$out/a.png" "$out/b.png"; do mv "$out/b.png" "$out/a.png"; done
+
+  # btop's graph afresh, a few seconds of it, and the notices put away 2 s
+  # before the still so they have gone from the screen when it is taken.
+  pkill -x -P "$(<"$XDG_RUNTIME_DIR/cinema-btop.pid")" btop || true
+  sleep 8
+  quiet
+  sleep 2
+  grim "$out/$slug.png"
+  exit
+fi
+
+"$here/tools/yield" --within >/dev/null || exec "$here/tools/yield" "$0" "$@"
+if (($#)); then
+  slugs=("$@")
+else
+  slugs=()
+  for theme in "$here"/themes/*/; do
+    "$here/tools/film" "$theme" >/dev/null && slugs+=("$(basename "$theme")")
+  done
+fi
+
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+for slug in "${slugs[@]}"; do
+  "$here/tools/film" "$here/themes/$slug" >/dev/null || { echo "theme-previews: $slug is not a film theme" >&2; exit 1; }
+  # 1920x1080 a point, the density of the stock previews' text. A film takes
+  # about a minute with the new user's first login.
+  mkdir "$out/$slug"
+  status=0
+  "$here/tools/hidden-desktop" --fresh --size 2560x1440 --scale 1.333333 --theme "$slug" --out "$out/$slug" \
+    "$here/tools/theme-previews" --inside "$slug" "$out/$slug" || status=$?
+  ((status == 75)) && exit 75
+  if ((status)); then
+    echo "theme-previews: $slug failed; $out/$slug/hypr.*/*/hyprland.log and desktop.log say what the desktop did" >&2
+    trap - EXIT
+    exit 1
+  fi
+  # 256 colours, as Omarchy keeps its own previews: a fifth of the size.
+  magick "$out/$slug/$slug.png" -colors 256 -define png:compression-level=9 -define png:exclude-chunks=date,time \
+    "PNG8:$here/themes/$slug/preview.png"
+  echo "$here/themes/$slug/preview.png"
+done
