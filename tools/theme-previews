@@ -98,6 +98,12 @@ BTOP
   sleep 8
   quiet
   sleep 2
+  # The shell can die in the sandbox, taking the bar with it or leaving its
+  # crash report as a fifth window: that is not the desktop a preview shows.
+  hyprctl -j layers | jq -e 'any(.[].levels[][]; .namespace == "omarchy-bar")' >/dev/null ||
+    { echo "theme-previews: the bar is not up" >&2; exit 1; }
+  (($(hyprctl -j clients | jq length) == 4)) ||
+    { echo "theme-previews: windows other than the four are open" >&2; exit 1; }
   grim "$out/$slug.png"
   exit
 fi
