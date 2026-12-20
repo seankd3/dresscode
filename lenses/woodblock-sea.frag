@@ -1,8 +1,8 @@
 // omarchy-cinema contract 19
 // Woodblock Sea (lens, from Kanagawa): the wallpaper Omarchy shows, a
-// woodblock sea brought alive. The print itself is never redrawn and never
-// smeared: each point reads it at full detail, only moved, by fields smooth
-// enough that every ink line, boat and rower travels whole. What kind of
+// woodblock sea brought alive. Outside the bar and glass each point reads
+// the print at full detail. Its motion is smooth enough that every ink line,
+// boat and rower travels whole. What kind of
 // place a point is comes from the print blurred broad: its Prussian-blue sea
 // rolls in an orbital swell along the way its own waves run (the slope of its
 // light, read broad), its warm parchment sky drifts slowly with the washi's
@@ -338,22 +338,27 @@ vec4 backdrop(vec2 px) {
     float stirred;
     vec3 col = living(px, dx, dy, calm, heave, front, stirred);
 
-    // Sumi-indigo shadows, and the print's edges a little dimmer.
-    vec2 v = px / resolution - 0.5;
-    col *= mix(vec3(1.0), SUMI, shadow * 0.85) * (1.0 - 0.22 * dot(v, v));
-
     if (focusAlpha > 0.0) {
         float fd = rectDistance(px, focused, focusRounding);
         float flare = focusedIndex >= 0 ? windowFlare(focusedIndex, 0.6) : 0.0;
         light += mix(IVORY, LEAF, 0.5) * exp(-max(fd, 0.0) / 22.0) * step(0.0, fd) * (0.1 + 0.3 * flare + 0.1 * voice) * focusAlpha;
     }
     float below;
-    if (reserved.x > 0.5 && atBar(px, below)) light += IVORY * glowLine(abs(below), 1.0, vec2(0.15, 4.0)) * 0.05;
+    if (reserved.x > 0.5 && atBar(px, below)) {
+        // Read the paper at the scale of the bar so the print's lettering
+        // stays out of the workspace numbers. Keep the exposed print sharp.
+        if (below < 0.0 && spread == 0.0 && hasPrint())
+            col = mix(printLod(inset(px), broad(reserved.x)), col, smoothstep(-4.0, 0.0, below));
+        light += IVORY * glowLine(abs(below), 1.0, vec2(0.15, 4.0)) * 0.05;
+    }
     if (seen.over >= 0) {
         Window o = window(px, seen.over);
         light += IVORY * 0.035 * glassStreak(px, o.rect) * o.alpha;
     }
 
+    // Sumi-indigo shadows, and the print's edges a little dimmer.
+    vec2 v = px / resolution - 0.5;
+    col *= mix(vec3(1.0), SUMI, shadow * 0.85) * (1.0 - 0.22 * dot(v, v));
     col += (1.0 - col) * (1.0 - exp(-light * mix(1.0, 0.6, inside)));
     return vec4(mix(col, underGlass(col), spread > 0.0 ? 1.0 : inside), 1.0);
 }

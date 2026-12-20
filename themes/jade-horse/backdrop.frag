@@ -8,7 +8,6 @@
 // The focused window's bevel glows from within. Dictating, the stone breathes.
 
 const vec3 SHADE = vec3(0.020, 0.045, 0.038);
-const vec3 STONE = vec3(0.078, 0.149, 0.125);
 const vec3 CELADON = vec3(0.545, 0.796, 0.694);
 const vec3 PALE = vec3(0.780, 0.900, 0.840);
 const vec3 INNER = vec3(0.300, 0.620, 0.500);
@@ -192,7 +191,6 @@ vec4 backdrop(vec2 px) {
 
     float below;
     if (atBar(px, below)) {
-        col = mix(col, STONE, 0.4 * step(below, 0.0));
         col = mix(col, CELADON, (1.0 - smoothstep(0.3, 1.1, abs(below))) * 0.45);
         col = mix(col, CELADON, exp(-max(below, 0.0) / 14.0) * step(0.0, below) * 0.06);
     }

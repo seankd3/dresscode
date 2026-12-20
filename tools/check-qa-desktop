@@ -17,9 +17,12 @@ to tools/yield, without a desktop or the GPU. Each property here once broke
   again inside yield looks at no film;
 - loading the tool runs nothing.
 
+Also check that deferring one theme preview keeps the rest of the batch.
+
     tools/check-qa-desktop
 """
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -119,5 +122,21 @@ status, looked = ask(outside=1, fits=0)
 hold(status == "exec" and looked == 0, f"outside a run it starts again in yield having looked at {looked} films")
 status, looked = ask(outside=0, fits=75)
 hold(status == 75 and looked == 0, f"a run that must wait exits {status} having looked at {looked} films")
+
+# Coming back to the screen defers just the capture that was running.
+with tempfile.TemporaryDirectory() as name:
+    scripts = Path(name) / "tools"
+    scripts.mkdir()
+    previews = shutil.copy(ROOT / "tools/theme-previews", scripts)
+    door = scripts / "yield"
+    door.write_text("""#!/bin/bash
+[[ $1 == --within ]] && exit 1
+echo "$2"
+[[ $2 != jade-horse ]] || exit 75
+""")
+    door.chmod(0o700)
+    batch = subprocess.run([previews, "jade-horse", "everforest"], capture_output=True, text=True)
+hold(batch.returncode == 75 and batch.stdout.splitlines() == ["jade-horse", "everforest"],
+     "a deferred preview leaves the next theme in the batch and reports the deferral")
 
 sys.exit(1 if failed else 0)

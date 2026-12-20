@@ -108,7 +108,6 @@ BTOP
   exit
 fi
 
-"$here/tools/yield" --within >/dev/null || exec "$here/tools/yield" "$0" "$@"
 if (($#)); then
   slugs=("$@")
 else
@@ -116,6 +115,20 @@ else
   for theme in "$here"/themes/*/; do
     "$here/tools/film" "$theme" >/dev/null && slugs+=("$(basename "$theme")")
   done
+fi
+
+# Give each login its own time budget and release the GPU between themes.
+if ! "$here/tools/yield" --within >/dev/null; then
+  deferred=0
+  for slug in "${slugs[@]}"; do
+    "$here/tools/yield" "$0" "$slug" || {
+      status=$?
+      ((status == 75)) || exit "$status"
+      # Only this slug was queued. The others still need a turn.
+      deferred=75
+    }
+  done
+  exit "$deferred"
 fi
 
 out=$(mktemp -d)

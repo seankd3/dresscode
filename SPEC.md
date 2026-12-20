@@ -287,11 +287,19 @@ holds Off, Still and Live on a real Hyprland. A watchdog times the backdrop's
 GPU work with timer queries it reads a few frames later, never waiting
 (`GL_EXT_disjoint_timer_query`). When the median of its last 15 frames takes
 more than 25% of the frame on AC (12% on battery) for 10 frames in a row, it
-steps the backdrop down: the world drawn small and stretched, then half the
-rate, then Still. 120 frames in a row under half the budget step it back up,
-twice as many after each step down, up to 16 times. Each step goes once to
-Hyprland's stderr, and a new film starts at the full step. So a heavy or
-hostile shader never wedges the desktop (`tools/check-watchdog`).
+steps the backdrop down: half the rate (a film more than twice over goes
+straight to the next), then, still at half the rate, the same picture drawn at
+half its size each way and stretched, then Still, where it is drawn at a
+quarter. Its motion slows before its picture softens, and the picture is
+always the screen's own: never the world drawn for the frost, which is the
+glass's alone and which a film may dim. A film drawn small for the screen is
+still told it draws at the screen's size (`spread` 0), so what it sizes to one
+pixel can thin or drop out there. 120 frames in a row with room for the step
+above (under half the budget, or a quarter from the small picture, where the
+step above draws four times the pixels) step it back up, twice as many after
+each step down, up to 16 times. Each step goes once to Hyprland's stderr, and
+a new film starts at the full step. So a heavy or hostile shader never wedges
+the desktop (`tools/check-watchdog`).
 
 The same step holds the glass to the palette, so a film draws its world at
 full strength behind it: where a pixel composited over Hyprland's frost
@@ -335,8 +343,12 @@ where it is never on screen: your desktop with the checkout's `./install`
 and a chosen film applied (Omarchy's own headless theme switch), drawing into
 `tools/frameclock`, a Wayland compositor with no screen that takes each frame,
 reads it, and asks for the next. What it reads is what a display would scan
-out. A screenshot copies the frame before Hyprland's last pass into that
-buffer, and showed a moving desktop while the panel held one frame (issue 43). It runs in a sandbox with your configuration and the
+out. During direct captures while the computer is in use, the hidden display
+and Hyprland both run at 6 Hz so the engine budgets for the frames it gets.
+The shell must finish revealing the desktop before the capture starts.
+Timing tests keep their 60 Hz display. A screenshot copies the frame before
+Hyprland's last pass into that buffer, and showed a moving desktop while the
+panel held one frame (issue 43). It runs in a sandbox with your configuration and the
 checkout as throwaway copies, none of your other files and no route to your
 session (no compositor, Hyprland socket, bus, `/run` or network of yours), and
 every process ends with it. A Hyprland nested in the session drew only while

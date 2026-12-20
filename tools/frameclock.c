@@ -1,7 +1,7 @@
 // A Wayland compositor without a screen, for one nested compositor (a hidden
 // Hyprland): it names the GPU's render node and the formats it renders to
 // through linux-dmabuf feedback, takes each frame and asks for the next on a
-// fixed 60 Hz vblank, as a display does: a frame committed between two vblanks
+// fixed vblank, as a display does: a frame committed between two vblanks
 // is shown from the second. Nothing is shown, but each frame is read: the
 // buffer the nested compositor hands over, which is what a display would scan
 // out. Its screencopy (grim) copies the frame before Hyprland's last pass into
@@ -45,9 +45,6 @@
 #include <wayland-server.h>
 #include "linux-dmabuf-v1-server-protocol.h"
 #include "xdg-shell-server-protocol.h"
-
-// The rate the nested Hyprland believes its Wayland output has.
-#define HZ 60
 
 static struct {
     int width, height;
@@ -493,7 +490,14 @@ int main(int argc, char **argv) {
     wl_list_init(&fc.toplevels);
     struct wl_event_loop *loop = wl_display_get_event_loop(display);
     // The vblanks: every period from now, however late a wakeup is.
-    const long long period = 1000000000LL / HZ, epoch = monotonic() + period;
+    // Use the same mode as hidden-desktop.lua. The default output is 60 Hz.
+    const char *mode = getenv("HIDDEN_DESKTOP_MODE");
+    int hz = 60;
+    if (mode && (sscanf(mode, "%*dx%*d@%d", &hz) != 1 || hz < 2 || hz > 60)) {
+        fprintf(stderr, "frameclock: invalid hidden display mode: %s\n", mode);
+        return 2;
+    }
+    const long long period = 1000000000LL / hz, epoch = monotonic() + period;
     int vblank = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC | TFD_NONBLOCK);
     struct itimerspec grid = {.it_interval = {0, period}, .it_value = {epoch / 1000000000LL, epoch % 1000000000LL}};
     if (vblank < 0 || timerfd_settime(vblank, TFD_TIMER_ABSTIME, &grid, NULL)) {

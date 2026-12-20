@@ -28,7 +28,8 @@
 # and gets one hypr.* directory per run (Hyprland's sockets and log),
 # desktop.log (what the desktop's own processes said) and frames.log (when
 # each frame was shown, on frameclock's 60 Hz vblanks, and the backdrop's time
-# in it). The desktop is 2880x1800 at 1.25, unless --size and --scale say
+# in it). Direct captures while the screen is in use run at 6 Hz instead.
+# The desktop is 2880x1800 at 1.25, unless --size and --scale say
 # otherwise.
 #
 # Each wait lasts as long as what it waits for is alive, however loaded the
@@ -118,16 +119,19 @@ if [[ ${1:-} == --inside ]]; then
     # and a portal started before the update cannot open the desktop and stays
     # down: Files then draws in GTK's defaults.
     hyprctl eval 'hl.exec_cmd([[echo $$ >"$XDG_RUNTIME_DIR/shell.pid"; exec env OMARCHY_STARTUP_BACKGROUND=$(readlink -f ~/.local/state/omarchy/current/background) QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 quickshell -n -p "$OMARCHY_PATH/shell"]])' >/dev/null
-    # The desktop is the command's once the bar is up. A hidden bar stays
-    # mapped (parked past the screen's edge), and a top bar maps within two
-    # seconds whatever the screen.
-    bar() {
-      hyprctl -j layers 2>/dev/null | jq -e 'any(.. | objects; .namespace? == "omarchy-bar")' >/dev/null
+    # Even a hidden bar maps before the wallpaper is ready. The shell signals
+    # readiness as the reveal starts, so wait out its overlay (3) too. The
+    # wallpaper on the background layer (0) has the same name and stays.
+    desktop_ready() {
+      [[ $(omarchy-shell shell desktopReady 2>/dev/null) == true ]] || return 1
+      hyprctl -j layers 2>/dev/null | jq -e '
+        any(.[].levels[][]; .namespace == "omarchy-bar") and
+        all(.[].levels["3"][]?; .namespace != "omarchy-background")' >/dev/null
     }
-    until bar; do
+    until desktop_ready; do
       shell=$(cat "$run/shell.pid" 2>/dev/null || true)
       if ! kill -0 "$hyprland" 2>/dev/null || { [[ -n $shell ]] && ! kill -0 "$shell" 2>/dev/null; }; then
-        echo "hidden-desktop: the shell ended before its bar was up" >&2
+        echo "hidden-desktop: the shell ended before the desktop was ready" >&2
         exit 1
       fi
       sleep 0.1
@@ -262,6 +266,9 @@ sandbox+=(
   --setenv XDG_RUNTIME_DIR "/run/user/$UID"
   --setenv HIDDEN_DESKTOP_SCALE "$scale"
 )
+# The nested output defaults to 60 Hz. Its frame budget must match the
+# callbacks frameclock actually sends, including after a config reload.
+[[ -z ${YIELD_CAPTURE:-} ]] || sandbox+=(--setenv HIDDEN_DESKTOP_MODE "${size}@6")
 log=/dev/null
 [[ -n $out ]] && log=$out/desktop.log
 cd "$here"
