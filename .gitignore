@@ -12,6 +12,7 @@ themes/*/btop.theme
 themes/*/shell.toml
 themes/*/shell.bar.toml
 themes/*/gtk.css
+themes/*/gtk3.css
 themes/*/folders.json
 themes/*/obsidian.css
 themes/*/vscode-theme.json

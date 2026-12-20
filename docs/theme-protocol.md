@@ -16,11 +16,11 @@ width.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Every window's frame, glass and shadow (the engine) | none | yes | yes | yes | yes | | yes |
 | The bar, menus and notices (Omarchy's shell) | none | yes | yes | yes | no | no | no |
-| GTK 4 and libadwaita apps | none | yes | yes | yes | yes | Files only | no |
+| GTK 4 and libadwaita apps | none | yes | yes | yes | yes | headers | Files grid |
 | Terminal apps | none | yes | | | | | |
 | Omarchy's own Qt Quick apps | none new: the `Theme` every one of them carries reads `colors.toml` and Hyprland's rounding | yes | yes | no | no | no | no |
 | Qt Widgets apps (qtengine) | none | yes | no | color | no | no | no |
-| GTK 3 apps | none | light or dark | no | no | no | no | no |
+| GTK 3 apps | none | yes | yes | yes | yes | headers and tools | controls |
 | Web pages and Electron apps, by the desktop's own settings | none | light or dark, no accent | no | no | no | no | no |
 | An app that reads `theme.css` or `theme.json` (sections 1 to 5) | ten lines, once | yes | yes | yes | yes | yes | yes |
 | VS Code, Helix, Claude Code | none, but a template here for each | yes | no | color | no | no | no |
@@ -28,11 +28,11 @@ width.
 | Obsidian | none, but a template here | yes | yes | yes | yes | yes | yes |
 | T3 Code | none, but a template here | yes | yes | yes | yes | no | yes |
 
-Read from the templates and a running desktop on 2026-12-19. Every "no" is a
+Coverage depends on which standard widgets the app uses. Every "no" is a
 gap. Three things narrow it further:
 
-- The engine draws only for a theme with a material, a lens or a
-  `backdrop.frag`, and the corners of the shell and of Omarchy's apps follow
+- The engine draws only for a theme with a material, a lens,
+  `frame.glsl` or `backdrop.frag`, and the corners of the shell and of Omarchy's apps follow
   what it sets. A theme with `radius` and nothing else gets no corners.
 - All of it needs this project installed. Stock Omarchy ignores the rules.
 - The rows that name an app are the debt, and so are the Files selectors in
@@ -166,23 +166,14 @@ Then map your app's CSS custom properties in one stylesheet:
 }
 ```
 
-### GTK4 / libadwaita
+### GTK 3, GTK 4 and libadwaita
 
-Load `theme.css` with `GtkCssProvider` from `g_get_user_state_dir()` (or expand
-`$HOME` when generating `~/.config/gtk-4.0/gtk.css`):
-
-```css
-:root {
-  --window-bg-color: var(--omarchy-glass-base);
-  --sidebar-bg-color: var(--omarchy-glass-sunken);
-  --card-bg-color: var(--omarchy-surface-base);
-  --popover-bg-color: var(--omarchy-surface-overlay);
-  --window-fg-color: var(--omarchy-text-base);
-  --accent-bg-color: var(--omarchy-accent-fill);
-  --accent-fg-color: var(--omarchy-text-on-accent);
-  --border-color: var(--omarchy-line-base);
-}
-```
+Standard widgets pick up the theme automatically. The installer imports
+the active theme's `gtk3.css` into `~/.config/gtk-3.0/gtk.css` and `gtk.css`
+into `~/.config/gtk-4.0/gtk.css`, ahead of existing rules. The theme hook
+fills missing styles for films that ship only sources. An app may need
+reopening to pick up a changed stylesheet. Sandboxed apps without access
+to these files and custom drawing can keep their own styles.
 
 ### Qt / QML
 
@@ -264,5 +255,5 @@ body.theme-light {
 A theme states its material and motion once in `colors.toml` (11 optional flat
 quoted keys: `radius`, `control_shape`, `line`, `line_width`, `elevation`,
 `label_font`, `label_case`, `label_tracking`, `label_weight`, `alert`,
-`motion`) plus an optional `backdrop.frag`. Run `tools/live-theme check <dir>`
+`motion`) with optional `backdrop.frag` and `frame.glsl` shaders. Run `tools/live-theme check <dir>`
 to verify all four guarantees before publishing.

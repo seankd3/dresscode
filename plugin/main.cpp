@@ -585,6 +585,8 @@ void main() {
     struct SState {
         HANDLE                                  handle = nullptr;
         std::string                             source; // the theme's shader, empty when it has none
+        std::string                             frameSource;
+        std::optional<std::string>              pendingFrame;
         std::optional<std::string>              refused; // the theme and contract last refused, said once
         std::array<float, 3>                    accent{1, 1, 1}, muted{1, 1, 1};
         // The colours the theme paints backgrounds in, as SHADES names them:
@@ -821,40 +823,64 @@ void main() {
         return true;
     }
 
+    // A standalone frame sees only the public contract and its own helpers.
+    bool filmProgram(SProgram& p, const std::string& source, const char* main, const char* what) {
+        if (!link(p, std::string(CONTRACT) + "\n#line 1\n" + source + "\n" + main, what))
+            return false;
+        const SGuest guest;
+        glUseProgram(p.id);
+        glUniform1i(p.drawnWorld, 4);
+        glUniform1i(p.glyphs, 5);
+        glUniform1i(p.feed, 6);
+        glUniform1i(p.wallpaper, 7);
+        glUniform1i(p.field, 8);
+        glUniform3fv(p.accent, 1, g->accent.data());
+        glUniform3fv(p.background, 1, g->shades[0].value_or(std::array<float, 3>{}).data());
+        return true;
+    }
+
+    // A live edit touches only the frame, keeping the simulation and clock.
+    void updateFrame() {
+        if (!g->pendingFrame)
+            return;
+        auto frame = std::move(*g->pendingFrame);
+        g->pendingFrame.reset();
+        SProgram next;
+        shaderInputs(frame);
+        if (g->framed && !filmProgram(next, frame.empty() ? g->source : frame, FRAME_MAIN, frame.empty() ? "the theme's frame()" : "frame.glsl")) {
+            shaderInputs(g->frameSource);
+            return;
+        }
+        if (g->gpu.frame.id)
+            glDeleteProgram(g->gpu.frame.id);
+        g->gpu.frame = next;
+        g->gpu.impulsesUploaded.reset();
+        g->frameSource = std::move(frame);
+    }
+
     // Builds the film's programs once per theme read; called with the render
     // context current. A backdrop that does not compile leaves the plugin
-    // idle until the theme is read again; a frame that does not compile
-    // leaves the windows without one. A new film starts at its full step.
+    // idle until the theme is read again. If the separate frame fails on
+    // first load, try the film's own frame. Live edits keep the last good one.
     bool program() {
-        if (g->compiled == g->generation)
+        if (g->compiled == g->generation) {
+            if (g->gpu.backdrop.id)
+                updateFrame();
             return g->gpu.backdrop.id != 0;
+        }
         g->compiled = g->generation;
         deleteProgram();
         for (auto& [id, state] : g->monitors)
             state.watchdog = {};
-        if (g->source.empty() || !enginePrograms() || !link(g->gpu.backdrop, g->source + BACKDROP_MAIN, std::filesystem::path(g->shaderPath).filename().c_str()))
+        if (g->source.empty() || !enginePrograms() || !filmProgram(g->gpu.backdrop, g->source, BACKDROP_MAIN, std::filesystem::path(g->shaderPath).filename().c_str()))
             return false;
-        if (g->framed)
-            link(g->gpu.frame, g->source + FRAME_MAIN, "the theme's frame()");
+        updateFrame();
+        if (g->framed && !g->gpu.frame.id)
+            filmProgram(g->gpu.frame, g->source, FRAME_MAIN, "the theme's frame()");
         if (g->hasField)
-            link(g->gpu.field, g->source + FIELD_MAIN, "the theme's stepField()");
+            filmProgram(g->gpu.field, g->source, FIELD_MAIN, "the theme's stepField()");
 
         auto& gpu = g->gpu;
-        {
-            const SGuest guest;
-            for (const auto* p : {&gpu.backdrop, &gpu.frame, &gpu.field}) {
-                if (!p->id)
-                    continue;
-                glUseProgram(p->id);
-                glUniform1i(p->drawnWorld, 4);
-                glUniform1i(p->glyphs, 5);
-                glUniform1i(p->feed, 6);
-                glUniform1i(p->wallpaper, 7);
-                glUniform1i(p->field, 8);
-                glUniform3fv(p->accent, 1, g->accent.data());
-                glUniform3fv(p->background, 1, g->shades[0].value_or(std::array<float, 3>{}).data());
-            }
-        }
         GLint vao = 0, buffer = 0;
         glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
         glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buffer);
@@ -2464,8 +2490,9 @@ void main() {
         constexpr std::array<std::string_view, 4> STATES{"off", "still", "paced", "live"};
         const auto                                now   = Clock::now();
         const auto&                               block = g->themeUploaded;
-        std::string                               out   = std::format(R"({{"engine_generation": {}, "glass_loads": {}, "glass": {:.4f}, "palettes": {}, "monitors": [)", g->engineGeneration, g->glassLoads,
-                                                                      block ? block->ink[3] : 0.F, block ? int(block->modes[0]) : 0);
+        const auto frame = !g->gpu.frame.id ? "none" : g->frameSource.empty() ? "inline" : "frame.glsl";
+        std::string out = std::format(R"({{"engine_generation": {}, "glass_loads": {}, "glass": {:.4f}, "palettes": {}, "frame": "{}", "monitors": [)",
+                                      g->engineGeneration, g->glassLoads, block ? block->ink[3] : 0.F, block ? int(block->modes[0]) : 0, frame);
         for (const auto& monitor : State::monitorState()->monitors()) {
             const auto& dog = g->monitors[monitor->m_id].watchdog;
             out += std::format(R"({}{{"name": "{}", "state": "{}", "step": "{}", "gpu_ms": {:.3f}}})", out.ends_with('[') ? "" : ", ", monitor->m_name,

@@ -5,11 +5,10 @@
 # defines frame() and stepField(), as the plugin links them (GLSL ES 3.0,
 # glslangValidator). A theme's films are its backgrounds' sibling .frag
 # files and the shader the engine draws for every other one (tools/film),
-# where a lens it names must be one of lenses/. A .frag given itself is
-# checked alone. Errors give the film's
-# own line numbers.
+# where a lens it names must be one of lenses/. A .frag or standalone
+# frame (.glsl) given by itself is checked alone with its own line numbers.
 #
-#   tools/check-film <theme-dir | shader.frag>...
+#   tools/check-film <theme-dir | shader.frag | frame.glsl>...
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,10 +23,11 @@ for arg in "$@"; do
   fi
   shopt -s nullglob
   shaders+=("$arg"/backgrounds/*.frag)
+  [[ ! -f $arg/frame.glsl ]] || shaders+=("$arg/frame.glsl")
   shopt -u nullglob
   lens=$("$here/tools/materials.py" "$arg" | jq -r '.settings.lens // ""')
   if ! film=$("$here/tools/film" "$arg"); then
-    echo "$arg: no backdrop.frag, lens or material, so no film" >&2
+    echo "$arg: no backdrop.frag, frame.glsl, lens or material, so no film" >&2
     failed=1
   elif [[ -n $lens && $film != "$here/lenses/$lens.frag" ]]; then
     echo "$arg: lens \"$lens\" is not one of lenses/" >&2
@@ -49,9 +49,14 @@ for film in "${shaders[@]}"; do
   mains=(main-backdrop)
   grep -qE '\bvec4[[:space:]]+frame[[:space:]]*\(' "$film" && mains+=(main-frame)
   grep -qE '\bvec4[[:space:]]+stepField[[:space:]]*\(' "$film" && mains+=(main-field)
+  # A separate frame links against the contract alone. Keep checking the
+  # embedded frame too, since removing the override brings it back.
+  [[ $film != *.glsl ]] || mains=(main-frame)
   for main in "${mains[@]}"; do
-    out=$(cat "$engine/contract.glsl" <(printf '\n#line 1\n') "$film" "$engine/dither.glsl" "$engine/$main.glsl" |
-      glslangValidator --stdin -S frag 2>&1) || { echo "$film, with $main.glsl:" >&2; grep -E 'ERROR|error' <<<"$out" >&2; failed=1; }
+    parts=("$engine/$main.glsl")
+    [[ $main != main-backdrop ]] || parts=("$engine/dither.glsl" "${parts[@]}")
+    out=$({ cat "$engine/contract.glsl"; printf '\n#line 1\n'; cat "$film"; printf '\n'; cat "${parts[@]}"; } |
+      glslangValidator --stdin -S frag -l 2>&1) || { echo "$film, with $main.glsl:" >&2; grep -E 'ERROR|error' <<<"$out" >&2; failed=1; }
   done
 done
 exit $failed

@@ -142,6 +142,11 @@ def settings(theme, engine=ENGINE):
     return merge(colors, own, engine), "material" in colors or (theme / "material.toml").is_file()
 
 
+def is_film(theme, settings, named):
+    return bool(named or NAME.fullmatch(settings.get("lens", "")) or
+                any((Path(theme) / name).is_file() for name in ("backdrop.frag", "frame.glsl")))
+
+
 def text(theme):
     """The settings as colors.toml lines, for readers of colors.toml's text."""
     return "".join(f'{k} = "{v}"\n' for k, v in settings(theme)[0].items())

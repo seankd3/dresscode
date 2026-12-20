@@ -46,12 +46,18 @@ headerbar {
   border-radius: {{ control_radius }}px;
 }
 
+headerbar .title,
+headerbar button label,
 .nautilus-pathbar button,
 .nautilus-path-button {
   font-family: {{ label_font }};
   font-weight: {{ label_weight }};
   text-transform: {{ label_case }};
   letter-spacing: {{ label_tracking }};
+}
+
+.nautilus-pathbar button,
+.nautilus-path-button {
   color: {{ text_muted }};
   border-radius: {{ control_radius }}px;
 }
@@ -92,7 +98,7 @@ placessidebar row:selected image,
 /* Quiet at rest (zero grid chrome), solid tile on hover, crisp focus ring when chosen. */
 .nautilus-grid-view gridview > child {
   border-radius: {{ card_radius }}px;
-  transition: background 140ms ease-out, box-shadow 140ms ease-out;
+  transition: background {{ motion_fast }} ease-out, box-shadow {{ motion_fast }} ease-out;
 }
 
 .nautilus-grid-view gridview > child:hover {

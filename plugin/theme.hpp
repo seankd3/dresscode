@@ -104,12 +104,12 @@ inline const std::string& engineDir() {
 // backdrop.frag, and the still lens. A lens is a bare name inside the
 // installed lenses/, never a path, so a theme cloned from anywhere gets a
 // live world with no code of its own. A theme that names neither lens nor
-// material and has no backdrop.frag is no film, and has none.
+// material and has neither backdrop.frag nor frame.glsl has no film.
 inline std::vector<std::string> filmShaders(const std::string& dir, const std::string& lens, bool material) {
     static const std::regex NAME("[a-z0-9-]+");
     std::error_code         error;
     const bool              named = std::regex_match(lens, NAME);
-    if (!named && !material && !std::filesystem::is_regular_file(dir + "/backdrop.frag", error))
+    if (!named && !material && !std::filesystem::is_regular_file(dir + "/backdrop.frag", error) && !std::filesystem::is_regular_file(dir + "/frame.glsl", error))
         return {};
     std::vector<std::string> films;
     if (named)
@@ -133,40 +133,41 @@ inline std::string resolveShaderPath(const std::vector<std::string>& films, cons
     return found == films.end() ? films.back() : *found;
 }
 
-inline void loadShader(const std::string& dir, const std::string& shaderPath, bool force = false) {
-    std::error_code error;
-    const bool      exists = std::filesystem::is_regular_file(shaderPath, error);
-    const auto      stamp  = exists ? std::format("{}:{}:{}", shaderPath, std::filesystem::file_size(shaderPath, error),
-                                                  std::filesystem::last_write_time(shaderPath, error).time_since_epoch().count())
-                                    : std::string();
-    if (!force && shaderPath == g->shaderPath && stamp == g->shaderStamp)
-        return;
-    g->shaderPath  = shaderPath;
-    g->shaderStamp = stamp;
-    auto              shader  = exists ? readFile(shaderPath) : std::string();
+inline const std::string& shaderVersion() {
     static const auto ours    = contractOf(std::string_view(CONTRACT).substr(std::string_view(CONTRACT).find('\n') + 1));
-    const auto        written = contractOf(shader);
-    if (exists && written != ours) {
-        const auto refused = readFile(dir + ".name") + "\n" + shaderPath + "\n" + written;
-        if (refused != g->refused) {
-            const bool newer = written.size() != ours.size() ? written.size() > ours.size() : written > ours;
-            const auto said  = written.empty() ? std::string("does not say which contract it is written for") : std::format("is written for contract {}", written);
-            const auto fix   = newer ? "log in again to run the engine installed now, or update omarchy-cinema" : "update the theme";
-            warn(std::format("{} {}, and this engine draws contract {}: {}", std::filesystem::path(shaderPath).filename().string(), said, ours, fix));
+    return ours;
+}
+
+// The frame has its own compilation unit. Keep the previous one until its
+// replacement links in the render context. An absent file restores the film.
+inline void readFrame(const std::string& dir) {
+    g->pendingFrame.reset();
+    if (g->source.empty())
+        return;
+    std::error_code error;
+    const auto path = dir + "/frame.glsl";
+    std::string frame;
+    if (std::filesystem::is_regular_file(path, error)) {
+        frame = readFile(path);
+        if (contractOf(frame) != shaderVersion()) {
+            warn("frame.glsl needs // omarchy-cinema contract " + shaderVersion());
+            return;
         }
-        g->refused = refused;
-        shader.clear();
-    } else
-        g->refused.reset();
-    g->source = shader.empty() ? "" : std::string(CONTRACT) + "\n#line 1\n" + shader;
+    }
+    if (frame != g->frameSource)
+        g->pendingFrame = std::move(frame);
+}
+
+inline void shaderInputs(const std::string& frame) {
     static const std::regex FRAME(R"(\bvec4\s+frame\s*\()");
     static const std::regex FIELD(R"(\bvec4\s+stepField\s*\()");
     static const std::regex MOTION(R"(\b(?:cycle|orbit)\s*\(|\btime\b)");
     static const std::regex GATED(R"(\bif\s*\([^)]*\b(?:voice|velocity|wake|impulse|flare)\b)");
     static const std::regex CURSOR(R"(\bcursor\b)");
-    g->framed      = std::regex_search(shader, FRAME);
-    g->hasField    = std::regex_search(shader, FIELD);
-    g->usesWorldAt = shader.find("worldAt") != std::string::npos;
+    g->framed      = !frame.empty() || std::regex_search(g->source, FRAME);
+    g->hasField    = std::regex_search(g->source, FIELD);
+    const auto shader = g->source + "\n" + frame;
+    g->usesWorldAt = (frame.empty() ? g->source : frame).find("worldAt") != std::string::npos;
     g->restMoves   = false;
     g->usesCursor  = false;
     for (size_t pos = 0; pos < shader.size();) {
@@ -181,6 +182,37 @@ inline void loadShader(const std::string& dir, const std::string& shaderPath, bo
         if (!g->usesCursor && std::regex_search(line, CURSOR))
             g->usesCursor = true;
     }
+}
+
+inline void loadShader(const std::string& dir, const std::string& shaderPath, bool force = false) {
+    std::error_code error;
+    const bool      exists = std::filesystem::is_regular_file(shaderPath, error);
+    const auto      stamp  = exists ? std::format("{}:{}:{}", shaderPath, std::filesystem::file_size(shaderPath, error),
+                                                  std::filesystem::last_write_time(shaderPath, error).time_since_epoch().count())
+                                    : std::string();
+    if (!force && shaderPath == g->shaderPath && stamp == g->shaderStamp)
+        return;
+    g->shaderPath  = shaderPath;
+    g->shaderStamp = stamp;
+    auto              shader  = exists ? readFile(shaderPath) : std::string();
+    const auto&       ours    = shaderVersion();
+    const auto        written = contractOf(shader);
+    if (exists && written != ours) {
+        const auto refused = readFile(dir + ".name") + "\n" + shaderPath + "\n" + written;
+        if (refused != g->refused) {
+            const bool newer = written.size() != ours.size() ? written.size() > ours.size() : written > ours;
+            const auto said  = written.empty() ? std::string("does not say which contract it is written for") : std::format("is written for contract {}", written);
+            const auto fix   = newer ? "log in again to run the engine installed now, or update omarchy-cinema" : "update the theme";
+            warn(std::format("{} {}, and this engine draws contract {}: {}", std::filesystem::path(shaderPath).filename().string(), said, ours, fix));
+        }
+        g->refused = refused;
+        shader.clear();
+    } else
+        g->refused.reset();
+    g->source = shader;
+    g->frameSource.clear();
+    readFrame(dir);
+    shaderInputs(g->frameSource);
 
     std::string words;
     for (const char c : shader)
@@ -307,6 +339,7 @@ inline void readTheme(bool instant = false) {
     if (g->shades[0])
         lookAt(lookOf(), instant);
     if (instant) {
+        readFrame(dir);
         for (const auto& monitor : State::monitorState()->monitors())
             redraw(monitor);
         settle();

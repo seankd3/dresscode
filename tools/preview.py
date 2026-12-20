@@ -108,7 +108,7 @@ def film(theme):
 
 
 def framed(theme):
-    return re.search(r"\bvec4\s+frame\s*\(", film(theme)) is not None
+    return (theme / "frame.glsl").is_file() or re.search(r"\bvec4\s+frame\s*\(", film(theme)) is not None
 
 
 def scene(ctx, theme, *args, **kwargs):

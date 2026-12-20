@@ -77,6 +77,7 @@ TARGETS = (
     ("shell.bar.toml", False),
     ("shell.toml", False),
     ("gtk.css", False),
+    ("gtk3.css", False),
     ("folders.json", False),
     ("obsidian.css", True),
     ("vscode-theme.json", True),
@@ -734,13 +735,15 @@ def generate_files(theme_dir, contract_only=False, portable=False):
     name_file = theme_dir.parent / "theme.name"
     if slug == "theme" and name_file.is_file():
         slug = name_file.read_text().strip() or slug
-    raw, _ = materials.settings(theme_dir)
+    raw, named = materials.settings(theme_dir)
     contract, flat = resolve_material(raw, slug, portable)
     files = {
         "theme.json": json.dumps(contract, indent=2) + "\n",
         "theme.css": render_template("theme.css.tpl", flat),
     }
-    if contract_only:
+    # A locally authored film may have no generated kit styles yet. Fill
+    # only Omarchy's empty placeholders, never an author's own stylesheet.
+    if contract_only and not materials.is_film(theme_dir, raw, named):
         return contract, files
 
     # obsidian.css carries the contract itself, the way any Electron app
@@ -748,6 +751,12 @@ def generate_files(theme_dir, contract_only=False, portable=False):
     flat = {**flat, "theme_css": files["theme.css"].rstrip()}
     overrides = theme_dir / "overrides"
     for out_name, _ in TARGETS:
+        if contract_only:
+            if out_name not in ("gtk.css", "gtk3.css"):
+                continue
+            current = theme_dir / out_name
+            if current.exists() and current.read_text().strip() not in ("", "/* Dresscode GTK placeholder */"):
+                continue
         content = render_template(f"{out_name}.tpl", flat)
         ov = overrides / out_name
         if ov.is_file():
@@ -924,6 +933,7 @@ def verify_theme(theme_dir):
                 problems.append(f"{theme_dir.name}/btop.theme: {a_key}->{b_key} hue jump {dh:.1f}deg > 45deg")
 
     # Check emitted gtk.css and t3code.css
+    problems.extend(check_css_against_contract(files["gtk3.css"], contract, f"{theme_dir.name}/gtk3.css"))
     problems.extend(check_css_against_contract(files["gtk.css"], contract, f"{theme_dir.name}/gtk.css", allow_window_bg_props=True))
     problems.extend(check_css_against_contract(files["t3code.css"], contract, f"{theme_dir.name}/t3code.css", allow_window_bg_props=False))
     problems.extend(check_css_against_contract(files["obsidian.css"], contract, f"{theme_dir.name}/obsidian.css"))
@@ -1129,7 +1139,7 @@ def main():
             _, files = generate_files(tdir, contract_only=args.contract, portable=args.portable)
             stock = STOCK_THEMES / tdir.resolve().name
             for name, stock_wins in TARGETS:
-                if not args.standalone and stock_wins and (stock / name).is_file():
+                if name in files and not args.standalone and stock_wins and (stock / name).is_file():
                     files.pop(name, None)
                     (tdir / name).unlink(missing_ok=True)
             for name, content in files.items():
