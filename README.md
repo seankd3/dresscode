@@ -8,7 +8,7 @@ The name says who is in charge: the person at the computer picks the dress
 code, and every app dresses to it.
 
 Today it is a live-theming toolkit for [Omarchy](https://omarchy.org),
-fourteen showcase themes, and live material upgrades for 24 stock Omarchy
+sixteen showcase themes, and live material upgrades for 24 stock Omarchy
 themes whose background is alive and drawn around your windows, in the same
 frame as the windows. Windows turn
 to glass with their text kept solid, and Files, its folders, btop, T3 Code,
@@ -36,8 +36,18 @@ The [theme families](themes/families.toml) group related palettes and effects.
 
 ## Showcase materials
 
+**Loggia** puts a stack of paper in the light of an arched window.
+Drag a sheet and its shadow opens up. Slide it over another window and
+the shadow falls closer. Menus let the shapes behind them show through
+like tracing paper. The room goes still when you stop moving.
+
+Pick **Loggia Light** or **Loggia Dark** with Super+Ctrl+T. Super+Ctrl+Space
+switches from the afternoon sun to an open arch in Light, or from amber
+dusk to moonlight in Dark.
+
 | | |
 |---|---|
+| ![Loggia Light](themes/loggia-light/preview.png) **Loggia Light** (cotton rag and terracotta ink) | ![Loggia Dark](themes/loggia-dark/preview.png) **Loggia Dark** (charcoal board with an ivory core) |
 | ![Liquid Glass](themes/liquid-glass/preview.png) **Liquid Glass** (optical frosted crystal & chromatic rims) | ![Ferrofluid](themes/ferrofluid/preview.png) **Ferrofluid** (heavy black magnetic fluid that heaves toward nearby windows) |
 | ![Zen Pond](themes/zen-pond/preview.png) **Zen Pond** (a shallow-water pond over an ink-jade bed, with koi under the glass) | ![Optical Prism](themes/optical-prism/preview.png) **Optical Prism** (flint glass on an anodized optical bench) |
 | ![Drafting Table](themes/drafting-table/preview.png) **Drafting Table** (archival vellum and a non-photo-blue grid) | ![Tektronix](themes/tektronix/preview.png) **Tektronix** (an oscilloscope graticule in P31 phosphor) |

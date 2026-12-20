@@ -133,13 +133,16 @@ def merge(colors, own, engine=ENGINE):
     return material(name_of(colors, own), engine) | {k: v for k, v in own.items() if k != "base"} | colors
 
 
+def sources(theme):
+    """Return both declarations before the merge drops the base name."""
+    return read(Path(theme) / "colors.toml"), read(Path(theme) / "material.toml")
+
+
 def settings(theme, engine=ENGINE):
     """(settings, named): the theme's settings over its material's, and
     whether it names a material at all (a film, as film.lua reads it)."""
-    theme = Path(theme)
-    colors = read(theme / "colors.toml")
-    own = read(theme / "material.toml")
-    return merge(colors, own, engine), "material" in colors or (theme / "material.toml").is_file()
+    colors, own = sources(theme)
+    return merge(colors, own, engine), "material" in colors or (Path(theme) / "material.toml").is_file()
 
 
 def text(theme):

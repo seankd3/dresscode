@@ -14,7 +14,8 @@
 # - a material as Omarchy's default/materials write one, bare numbers and
 #   words, surface_alpha read as glass, and a bare value with more after it
 #   read as nothing;
-# - the engine's porcelain a squircle and its paper a sharp shadow.
+# - the engine's porcelain a squircle and its paper a sharp shadow,
+#   with translucent menus only on bevelled paper.
 #
 #   tools/check-materials
 set -euo pipefail
@@ -72,6 +73,16 @@ gloss = "0.9"
 EOF
 theme both colors.toml <<'EOF'
 material = "paper"
+EOF
+theme sheet material.toml <<'EOF'
+base = "paper"
+EOF
+theme sheet colors.toml <<'EOF'
+mode = "light"
+EOF
+theme flat colors.toml <<'EOF'
+material = "paper"
+elevation = "flat"
 EOF
 theme traversal colors.toml <<EOF
 material = "../../outside/evil"
@@ -157,6 +168,25 @@ is shaped .settings.blur_variant acrylic
 is shaped '.settings | has("motion")' false
 is glaze .settings.rounding_power 3.5
 is both .settings.shadow_sharp true
+
+# Exercise the generated shell with the two ways to name paper, an override
+# of its elevation, and a different material that also has a bevel.
+python3 "$here/tools/theme-build.py" "$run"/themes/{both,sheet,flat,local} >/dev/null
+python3 - "$run/themes" <<'PY'
+import json
+from pathlib import Path
+import sys
+import tomllib
+
+for slug, shade in (("both", "raised"), ("sheet", "raised"), ("flat", "deep"), ("local", "deep")):
+    theme = Path(sys.argv[1]) / slug
+    tokens = json.loads((theme / "theme.json").read_text())
+    shell = tomllib.loads((theme / "shell.toml").read_text())
+    assert shell["bar"]["background"] == tokens["glass"]["deep"], slug
+    for name in ("menu", "launcher"):
+        assert shell[name]["background"] == tokens["glass"][shade], (slug, name)
+        assert shell[name]["selected-background-alpha"] == 1, (slug, name)
+PY
 
 ((failed)) && exit 1
 echo "check-materials: the plugin, film.lua and the tools resolve $checked themes alike, and every rule holds"

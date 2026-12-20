@@ -4,7 +4,7 @@ themes = ["jarvis", "tron-legacy", "oblivion", "evangelion", "the-matrix", "road
 
 [instruments]
 title = "Showcase materials"
-themes = ["liquid-glass", "ferrofluid", "zen-pond", "optical-prism", "drafting-table", "tektronix"]
+themes = ["loggia-light", "loggia-dark", "liquid-glass", "ferrofluid", "zen-pond", "optical-prism", "drafting-table", "tektronix"]
 
 [flagship]
 title = "Flagship dark"
