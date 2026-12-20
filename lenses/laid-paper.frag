@@ -9,18 +9,19 @@ float cotton() {
 }
 
 // The projected distance between a sheet and the wall in logical pixels.
-// On a drag the corner nearest the pointer lifts a little farther.
+// The leading edge lifts and the trailing edge lags. Follow the sheet's
+// centre so resizing works too, without repainting on pointer motion alone.
 float standOff(vec2 px, Window w) {
-    float speed = length(w.velocity) + 0.45 * length(w.sizeVelocity);
+    vec2 travel = w.velocity + 0.5 * w.sizeVelocity;
+    float speed = length(travel) + 0.45 * length(w.sizeVelocity);
     float moving = smoothstep(0.0, 1050.0, speed);
     float focus = clamp(w.lift, 0.0, 1.0);
     vec2 size = max(w.rect.zw, vec2(1.0));
     vec2 uv = clamp((px - w.rect.xy) / size, 0.0, 1.0);
     vec2 tip = abs(2.0 * uv - 1.0);
     float curl = tip.x * tip.x * tip.y * tip.y;
-    vec2 hand = (cursor.xy - w.rect.xy) / size;
-    float pull = 1.0 - smoothstep(0.0, 0.72, length(uv - hand));
-    float flex = cotton() * (2.0 * curl + 7.0 * moving * pull * focus);
+    float lead = dot(uv - 0.5, travel) / max(120.0, abs(travel.x) + abs(travel.y));
+    float flex = cotton() * (2.0 * curl + 10.0 * moving * lead * focus);
     float rise = 5.0 + 7.0 * focus + moving * mix(9.0, 13.0, cotton());
     return clamp(rise + flex - (7.0 + 8.0 * curl * cotton()) * w.impact, 2.0, 29.0);
 }
@@ -40,12 +41,12 @@ vec4 backdrop(vec2 px) {
         }
         return vec4(wall, 1.0);
     }
-    // Only the frost sees light projected onto a raised sheet.
+    // Follow the ray past the raised sheet to the spot it lights on the wall.
     Seen seen = UNSEEN;
     uint left = windowsAt(px);
     for (int i = -1; next(left, i);) see(seen, window(px, i));
     float height = seen.over < 0 ? 0.0 : standOff(px, window(px, seen.over));
-    vec3 light = wallpaperAt(px + SUN * height);
+    vec3 light = wallpaperAt(px - SUN * height);
     return vec4(mix(light, background, 0.28), 1.0);
 }
 
@@ -86,8 +87,8 @@ vec4 frame(vec2 px, Window w) {
     vec3 core = mix(vec3(0.72, 0.62, 0.47), vec3(0.86, 0.79, 0.66), cotton());
     vec3 fibre = mix(core, vec3(1.0, 0.97, 0.89), smoothstep(-0.8, 0.8, facing));
     fibre += (hash(floor(px - w.rect.xy)) - 0.5) * 0.036;
-    float focus = clamp(w.lift, 0.0, 1.0);
-    vec3 ink = mix(background, accent, 0.16 + 0.84 * focus);
+    // The active edge must change on the first frame, even without animation.
+    vec3 ink = w.i == focusedIndex ? accent : mix(background, accent, 0.16);
     float lip = smoothstep(0.0, 1.45, d);
     vec3 colour = mix(ink, min(fibre, vec3(1.0)), max(lip, 0.23 + 0.20 * facing));
     return mix(shadow, vec4(colour, 1.0), edge);
