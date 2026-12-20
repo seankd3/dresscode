@@ -440,7 +440,11 @@ vec4 backdrop(vec2 px) {
         light += SAGE * x * x * x * focusAlpha * (0.03 + 0.03 * voice + 0.06 * windowFlare(focusedIndex, 0.7));
     }
     float below;
-    if (atBar(px, below)) light += mix(SAGE, PARCH, 0.5) * glowLine(abs(below), 1.1) * 0.05;
+    if (atBar(px, below)) {
+        // Keep the dark clock above the window shadows in the backlit mist.
+        col = mix(col, ink * 1.5, 0.85 * (1.0 - smoothstep(0.0, BAR, below)));
+        light += mix(SAGE, PARCH, 0.5) * glowLine(abs(below), 1.1) * 0.05;
+    }
     col += light;
 
     if (spread > 0.0) return vec4(encode(underGlass(col)), 1.0);
