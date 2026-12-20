@@ -2,11 +2,11 @@
 # Holds the watchdog (SPEC.md, "The governor") to its promise that a heavy
 # or hostile film never wedges the desktop, on a real Hyprland
 # (tools/nested.bash): a film whose world costs far past its share of the
-# frame, moving on its own, is stepped down from full, in order, through the
-# small world and half rate toward still (where nothing asks for frames),
-# each step logged, until a step fits its budget and holds: how far it goes
-# depends on the GPU (a fast one holds at half rate). It takes about 10 s and
-# keeps nothing.
+# frame, moving on its own, is stepped down from full, in order, past half
+# rate (which a film so far over skips) to the small world and toward still
+# (where nothing asks for frames), each step logged, until a step fits its
+# budget and holds: how far it goes depends on the GPU (a fast one holds at
+# the small world). It takes about 10 s and keeps nothing.
 #
 #   tools/check-watchdog
 set -euo pipefail
@@ -38,7 +38,7 @@ for _ in {1..120}; do
   [[ $step == still ]] && break
   sleep 0.05
 done
-[[ " full small half-rate still" == "$steps"* && $steps != " full" ]] ||
+[[ " full small still" == "$steps"* && $steps != " full" ]] ||
   fail "a heavy film stepped$steps, not down from full in order ($(hyprctl cinema | jq -c '.monitors[0]'))"
 [[ $(cinema '.monitors[0].state') != off ]] || fail "the monitor went Off"
 grep -q "WAYLAND-1: the backdrop takes .*; full -> small" "$run/hyprland.out" || fail "the step down was not logged"

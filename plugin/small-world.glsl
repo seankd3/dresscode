@@ -1,8 +1,7 @@
 #version 300 es
 // The backdrop once the watchdog has stepped it down (SPEC.md, "The
-// governor"): the world as it was drawn small for the frost, stretched over
-// the screen, the way worldAt() reads it (contract.glsl), instead of the
-// film's shader at every pixel.
+// governor"): the film as the screen shows it, drawn small and stretched over
+// the screen, instead of the film's shader at every pixel.
 precision highp float;
 uniform sampler2D drawnWorld;
 uniform mat3      worldProj;

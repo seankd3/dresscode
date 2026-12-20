@@ -327,10 +327,11 @@ void main() {
 
     // What the plugin draws on a monitor of its own accord (governor()).
     enum class EMonitorState { Off, Still, Paced, Live };
-    // How far the watchdog has stepped a monitor's backdrop down: the world
-    // drawn small and stretched (small-world.glsl), then at half the rate,
-    // then still.
-    enum eStep : int { STEP_FULL, STEP_SMALL, STEP_HALF_RATE, STEP_STILL };
+    // How far the watchdog has stepped a monitor's backdrop down: at half
+    // the rate, then the film drawn small and stretched (small-world.glsl),
+    // then still. What the designer drew goes last: its motion slows before
+    // its picture softens.
+    enum eStep : int { STEP_FULL, STEP_HALF_RATE, STEP_SMALL, STEP_STILL };
 
     // A monitor's watchdog (judge()): its step, the frames in a row over and
     // under budget, how often it stepped down, and the last MEDIAN_OF GPU
@@ -415,6 +416,10 @@ void main() {
         // damage, which the clock does not move, shows the field its
         // surroundings show.
         double                fieldTime = 0.0;
+        // The film as the screen shows it, drawn small once the watchdog has
+        // stepped it down, and its size.
+        GLuint                smallTex = 0, smallFbo = 0;
+        std::array<int, 2>    smallSize{};
         GLuint                feed = 0;
         Mat3x3                proj;
         uint64_t            feedUploaded = 0;
@@ -541,6 +546,10 @@ void main() {
             glDeleteTextures(2, coarse.fieldTex.data());
         if (coarse.fieldFbo[0])
             glDeleteFramebuffers(2, coarse.fieldFbo.data());
+        if (coarse.smallTex) {
+            glDeleteTextures(1, &coarse.smallTex);
+            glDeleteFramebuffers(1, &coarse.smallFbo);
+        }
         if (coarse.timers[0])
             glDeleteQueries(TIMERS, coarse.timers.data());
     }
@@ -1717,7 +1726,7 @@ void main() {
         return has;
     }
 
-    constexpr std::array<std::string_view, 4> STEPS{"full", "small", "half-rate", "still"};
+    constexpr std::array<std::string_view, 4> STEPS{"full", "half-rate", "small", "still"};
 
     // One more of the backdrop's GPU times on `monitor`, in ms: its median
     // as a share of the frame (two frames from the half-rate step) against
@@ -1737,8 +1746,10 @@ void main() {
         dog.hot             = dog.median > budget ? dog.hot + 1 : 0;
         dog.calm            = dog.median < budget / 2 ? dog.calm + 1 : 0;
         int to              = dog.step;
+        // Half the rate gives a frame twice the time, so a film further over
+        // than that goes straight to the small world.
         if (dog.hot >= HOT_FRAMES && dog.step < STEP_STILL)
-            to = dog.step + 1;
+            to = dog.step == STEP_FULL && dog.median > 2 * budget ? STEP_SMALL : dog.step + 1;
         else if (dog.calm >= CALM_FRAMES << std::min(dog.strikes, 4) && dog.step > STEP_FULL)
             to = dog.step - 1;
         if (to == dog.step)
@@ -1843,10 +1854,7 @@ void main() {
             // frost made this frame.
             auto&      coarse    = gpu.coarse[monitor->m_id];
             using EContents = SCoarse::EContents;
-            // Stepped down, the backdrop is the world drawn small and
-            // stretched, so the world is drawn again for any frame drawn.
-            const bool small = state.watchdog.step >= STEP_SMALL;
-            state.stale      = replan(coarse, monitor) || state.stale || (small && !ctx.m_data.damage.empty());
+            state.stale = replan(coarse, monitor) || state.stale;
             if (state.stale)
                 coarse.contents = EContents::Stale;
             const auto resources = monitor->resources();
@@ -1854,7 +1862,7 @@ void main() {
             const auto scene     = ctx.sceneResources();
             const bool readers   = scene ? scene->blurQueued() : monitor->m_blurFBShouldRender;
             const bool frosting  = glassAttached() && blur && readers && (coarse.contents != EContents::Frost || !frosts(coarse, blur));
-            const bool drawWorld = coarse.contents == EContents::Stale && (frosting || small || (g->framed && g->usesWorldAt && !state.drawn.shapes.empty()));
+            const bool drawWorld = coarse.contents == EContents::Stale && (frosting || (g->framed && g->usesWorldAt && !state.drawn.shapes.empty()));
             if (ctx.m_data.damage.empty() && !frosting && !gpu.frame.id)
                 return {};
             // The textures and windows for this frame, read by the passes after it.
@@ -2002,14 +2010,54 @@ void main() {
                 glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             }
             // At full native physical resolution over the damage Hyprland
-            // leaves it: all of it but what frosted/solid windows cover; or,
-            // stepped down, the small world stretched over it.
-            if (small)
-                drawSquare(ctx, coarse, ctx.m_data.damage, [&] {
-                    setUniforms(g->smallWorld, monitor, state.drawn, state.answered, proj, CBox{0, 0, monitor->m_size.x, monitor->m_size.y});
-                });
-            else
+            // leaves it: all of it but what frosted/solid windows cover.
+            if (state.watchdog.step < STEP_SMALL || ctx.m_data.damage.empty()) {
                 drawSquare(ctx, coarse, ctx.m_data.damage, set);
+                return {};
+            }
+            // Stepped down, the same film at half the size each way, a quarter
+            // of its pixels, stretched over that damage; at the last step a
+            // quarter the size, so a hostile film's frame costs a sixteenth.
+            // It is the screen's own picture: the world drawn for the frost is
+            // the glass's alone (contract.glsl's `spread`), which a film may
+            // fold or dim.
+            const int                by = state.watchdog.step >= STEP_STILL ? 4 : 2;
+            const std::array<int, 2> want{std::max(1, int(monitor->m_transformedSize.x) / by), std::max(1, int(monitor->m_transformedSize.y) / by)};
+            GLint                    draw = 0;
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+            std::array<GLint, 4> viewport{};
+            glGetIntegerv(GL_VIEWPORT, viewport.data());
+            if (coarse.smallSize != want) {
+                if (coarse.smallTex) {
+                    glDeleteTextures(1, &coarse.smallTex);
+                    glDeleteFramebuffers(1, &coarse.smallFbo);
+                }
+                glGenTextures(1, &coarse.smallTex);
+                glGenFramebuffers(1, &coarse.smallFbo);
+                glActiveTexture(GL_TEXTURE4);
+                glBindTexture(GL_TEXTURE_2D, coarse.smallTex);
+                glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGB10_A2, want[0], want[1]);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, coarse.smallFbo);
+                glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, coarse.smallTex, 0);
+                coarse.smallSize = want;
+            }
+            g_pHyprOpenGL->disableScissor();
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, coarse.smallFbo);
+            glViewport(0, 0, want[0], want[1]);
+            prepare(coarse, false, set);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+            glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            drawSquare(ctx, coarse, ctx.m_data.damage, [&] {
+                setUniforms(g->smallWorld, monitor, state.drawn, state.answered, proj, CBox{0, 0, monitor->m_size.x, monitor->m_size.y});
+                glUniformMatrix3fv(g->smallWorld.worldProj, 1, GL_TRUE, proj.getMatrix().data());
+                glActiveTexture(GL_TEXTURE4);
+                glBindTexture(GL_TEXTURE_2D, coarse.smallTex);
+            });
             return {};
         }
 

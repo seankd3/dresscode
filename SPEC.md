@@ -287,11 +287,15 @@ holds Off, Still and Live on a real Hyprland. A watchdog times the backdrop's
 GPU work with timer queries it reads a few frames later, never waiting
 (`GL_EXT_disjoint_timer_query`). When the median of its last 15 frames takes
 more than 25% of the frame on AC (12% on battery) for 10 frames in a row, it
-steps the backdrop down: the world drawn small and stretched, then half the
-rate, then Still. 120 frames in a row under half the budget step it back up,
-twice as many after each step down, up to 16 times. Each step goes once to
-Hyprland's stderr, and a new film starts at the full step. So a heavy or
-hostile shader never wedges the desktop (`tools/check-watchdog`).
+steps the backdrop down: half the rate (skipped by a film more than twice
+over), then the same picture drawn at half its size each way and stretched,
+then Still, where it is drawn at a quarter. Its motion slows before its
+picture softens, and the picture is always the screen's own: never the world
+drawn for the frost, which is the glass's alone and which a film may dim. 120
+frames in a row under half the budget step it back up, twice as many after
+each step down, up to 16 times. Each step goes once to Hyprland's stderr, and
+a new film starts at the full step. So a heavy or hostile shader never wedges
+the desktop (`tools/check-watchdog`).
 
 The same step holds the glass to the palette, so a film draws its world at
 full strength behind it: where a pixel composited over Hyprland's frost
