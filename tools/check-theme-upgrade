@@ -9,6 +9,7 @@ repo=omarchy-optical-prism-theme
 # The theme as its own repo, the way `omarchy theme install <url>` clones one.
 mkdir "$tmp/$repo"
 git archive HEAD:themes/optical-prism | tar -x -C "$tmp/$repo"
+cp docs/examples/borrowed-light.glsl "$tmp/$repo/frame.glsl"
 git -C "$tmp/$repo" init -q -b main
 git -C "$tmp/$repo" add -A
 git -C "$tmp/$repo" -c user.name=Test -c user.email=test@example.invalid -c commit.gpgsign=false commit -q -m "Optical Prism"
@@ -25,6 +26,10 @@ bwrap --die-with-parent --unshare-all --ro-bind /usr /usr --ro-bind /etc /etc \
 current=~/.local/state/omarchy/current
 themes=~/.config/omarchy/themes
 mkdir -p ~/.config/hypr "$current"
+gtk=~/.config/gtk-3.0/gtk.css
+mkdir -p "${gtk%/*}"
+printf '/* Keep my local styles */' >"$gtk"
+cp "$gtk" /tmp/gtk.original
 config=~/.config/hypr/hyprland.lua
 echo 'require("default.hypr.omarchy")' >"$config"
 omarchy theme install /omarchy-optical-prism-theme
@@ -36,6 +41,7 @@ preserved() {
   [[ -d $prism/.git && ! -L $prism && $(<"$current/theme.name") == optical-prism ]]
   cmp /tmp/expected "$prism/colors.toml"
   cmp /tmp/expected "$current/theme/colors.toml"
+  cmp "$prism/frame.glsl" "$current/theme/frame.glsl"
   cmp "$prism/backdrop.frag" "$current/theme/backdrop.frag"
 }
 voice=~/.config/voxtype/config.toml
@@ -67,6 +73,8 @@ for phase in install update; do
     printf 'link\t%s\t\n' ~/.config/omarchy/icons/glass >>~/.local/state/omarchy-cinema/record
   fi
   ./install
+  [[ $(grep -cF '/current/theme/gtk3.css' "$gtk") == 1 ]]
+  tail -n +2 "$gtk" | cmp /tmp/gtk.original -
   [[ ! -e ~/.config/systemd/user/omarchy-cinema-agents.service ]]
   if [[ $phase == update ]]; then
     [[ $(<"$menu") == $'{\n}' && ! -e $select && ! -L ~/.config/omarchy/icons/glass && ! -e ~/.local/share/omarchy-cinema/icons ]]
@@ -119,6 +127,7 @@ else
   ./install --uninstall
 fi
 preserved
+cmp /tmp/gtk.original "$gtk"
 [[ ! -e $state/record ]]
 [[ ! -L $themes/wii && ! -e ~/.config/omarchy/extensions/omarchy-menu.jsonc ]]
 if [[ -d ~/.local/share/omarchy-cinema ]]; then

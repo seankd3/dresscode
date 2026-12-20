@@ -3,7 +3,7 @@
 -- ~/.config/hypr/hyprland.lua calls it on every config load, just after
 -- Omarchy's defaults, where a theme's own hyprland.lua would run, so the
 -- user's config and Omarchy's toggles still come after it. A film is a theme
--- with a backdrop.frag, or whose colors.toml names a lens or a material, or
+-- with a backdrop.frag or frame.glsl, or whose colors.toml names a lens or a material, or
 -- that has a material.toml (the plugin's filmShaders() reads the same); any
 -- other theme gets nothing from it. A film theme then holds no Lua, which
 -- `omarchy theme install` drops: its borders come from Omarchy's own
@@ -41,7 +41,7 @@ hl.plugin.load(plugin)
 
 local colors, named = dofile(engine .. "/materials.lua")(theme)
 
-local shader = io.open(theme .. "/backdrop.frag")
+local shader = io.open(theme .. "/backdrop.frag") or io.open(theme .. "/frame.glsl")
 if shader then
   shader:close()
 end

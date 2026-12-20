@@ -32,7 +32,7 @@ scaffold() {
   local slug=$(basename "$dir")
   local title=$(python3 -c 'import sys; print(sys.argv[1].replace("-", " ").title())' "$slug")
   local version=$(sed -n '2s:^// omarchy-cinema contract \([1-9][0-9]*\)$:\1:p' "$here/plugin/contract.glsl")
-  if [[ -e $dir/colors.toml || -L $dir/colors.toml || -e $dir/backdrop.frag || -L $dir/backdrop.frag ]]; then
+  if [[ -e $dir/colors.toml || -L $dir/colors.toml || -e $dir/backdrop.frag || -L $dir/backdrop.frag || -e $dir/frame.glsl || -L $dir/frame.glsl ]]; then
     echo "$dir already has theme sources" >&2; exit 1
   fi
   mkdir -p "$dir"
@@ -187,6 +187,7 @@ vec4 backdrop(vec2 px) {
     return vec4(col, 1.0);
 }
 EOF
+  cp "$here/docs/examples/borrowed-light.glsl" "$dir/frame.glsl"
   echo "Created starter live theme at $dir ($mode)"
   echo "Next: tools/live-theme check $dir && tools/live-theme build $dir"
 }

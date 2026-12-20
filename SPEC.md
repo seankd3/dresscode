@@ -21,10 +21,10 @@ scale 1.25, Omarchy 4 (Quickshell shell, Hyprland 0.57.1 with Lua config).
 
 ## Shape
 
-A theme stays a theme directory. A film theme adds **`backdrop.frag`**, a
-fragment shader written against `plugin/contract.glsl`, or names a **lens**
-(below) in its `colors.toml`, which the **backdrop plugin** draws; the plugin itself belongs to the session, not the theme (see
-"Loaded by the config").
+A theme stays a directory. It can name a material or lens in `colors.toml`,
+supply its own world in `backdrop.frag`, or draw window edges with
+`frame.glsl`. Both shaders use `plugin/contract.glsl`. The session loads
+the plugin once (see "Loaded by the config").
 
 The Hyprland bridge (`plugin/bridge.cpp`) calls the renderer (`plugin/main.cpp`). At the render stage after
 the wallpaper and before the bottom layers and windows, it draws the theme's
@@ -77,17 +77,13 @@ then stands still with the world: a field never keeps a resting desktop
 drawing, and never freezes halfway.
 
 **Theme switch.** `omarchy-theme-set` swaps `current/theme` and reloads
-Hyprland. The plugin reads `backdrop.frag` and `colors.toml` from
-`current/theme` on load and on every config reload, and compiles the program
-at the next draw, so the theme directory is the one home of a film's shader
-and glass: editing `backdrop.frag` and switching theme shows the edit, and
-Omarchy's same-name overlay of a shipped film is drawn as overlaid. The
-contract carries a version, and each `backdrop.frag` says the one it was
-written for (contract.glsl's header has the rule); a shader written for
-another contract, or for none, is not compiled. One
-notice names the fix (update the renderer or the theme) and the backdrop draws nothing, so a theme switch after a contract
-change never draws a film against a contract it was not written for. A shader
-that does not compile is reported once and draws nothing.
+Hyprland. The plugin reads the shaders and `colors.toml` from
+`current/theme` on load and on every config reload, then compiles at the
+next draw. This includes edits in Omarchy's same-name theme overlay.
+Each shader must name the current contract on its first line. The plugin
+reports incompatible or broken shaders. A failed backdrop leaves the
+desktop without a film. A failed separate frame leaves the world running
+(see "Which shader" below).
 
 **The wallpaper.** A film can draw the wallpaper Omarchy shows
 (contract.glsl, `wallpaperAt()`). The plugin reads `current/background`, or
@@ -111,9 +107,17 @@ background image `<stem>.png` in `backgrounds/` (or in the user's
    window shadows and a hairline frame, and nothing that moves on its own,
    so a resting desktop draws no frames.
 
-A theme is a film when it has a `backdrop.frag` or a `material.toml`, or its
-settings name a `lens` or a `material`; any other theme gets nothing from the
-engine.
+A theme is a film when it has `backdrop.frag`, `frame.glsl` or `material.toml`,
+or its settings name a `lens` or a `material`. Other themes get no film.
+
+A theme's optional `frame.glsl` supplies `frame(px, w)` for all backgrounds.
+It links against the contract independently of the selected shader. The
+selected shader still owns `backdrop` and `stepField`. On first load, a
+missing or invalid frame falls back to that shader's own frame, if any.
+On `hyprctl cinema live`, only a successful replacement takes over. Removing
+the file restores the default. `hyprctl cinema` reports the active `frame`
+as `frame.glsl`, `inline` or `none`.
+
 Super+Ctrl+Space changes the background and the rule picks again. A lens
 reads the theme's `accent` and `background` for the colours it shares with
 the theme, so one lens serves any theme; the four in `lenses/` came from
@@ -368,7 +372,7 @@ osd/           FilmOsd.qml (each film's dictation popup builds on it), the
 lenses/        the worlds a theme names with `lens`, installed with the plugin
 materials/     the materials a theme's settings rest on, installed with the
                plugin beside materials.lua, film.lua's resolver
-themes/<slug>/ colors.toml, backdrop.frag or a lens, backgrounds/,
+themes/<slug>/ colors.toml, optional backdrop.frag and frame.glsl, backgrounds/,
                voxtype-osd.toml and voxtype-osd-<slug>.qml, ...
 install        the developer's install: the engine into ~/.local/lib/omarchy-cinema
                (a new file, then renamed: Hyprland maps the old one), link each

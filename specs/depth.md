@@ -17,9 +17,10 @@ The problem has two halves, and each gets one home.
 `render.pre`, from Hyprland's own state. They reach every film through the
 contract (`plugin/contract.glsl`), so a film never measures anything itself.
 
-**How a film answers** is GLSL in the film's `backdrop.frag`: `backdrop(px)`
-for the world and an optional `frame(px, w)` for each window's edge. A film
-is one file of shader plus data.
+**How a film answers** is GLSL. The world comes from `backdrop(px)` and
+each window's edge from an optional `frame(px, w)`. Keep the two together
+in `backdrop.frag` to share helpers, or supply `frame.glsl` separately to
+reuse the edge across worlds.
 
 ### 1. Facts
 
@@ -53,9 +54,8 @@ Each is one fact with one source; nothing is stored that can be computed.
   audio or transcript, and nothing is stored or logged. The screen does show
   that speech is happening, and how loud, to anyone who sees it, live or in
   a recording; *No animations* turns every answer off.
-- **Light** is not plugin data: each film defines its light (direction,
-  colour) as constants in its own `backdrop.frag`, used by `backdrop()` for
-  shadows and by `frame()` for rims, so the two always agree.
+- **Light** comes from the film. Shadows and rims can share constants in
+  `backdrop.frag`. A separate frame can sample the light with `worldAt()`.
 
 A helper enters the contract once two films answer a fact the same way:
 `windowShadow`, `closingFront`, `openingFront`, `focusWarmth` and

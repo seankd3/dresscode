@@ -158,5 +158,21 @@ is shaped '.settings | has("motion")' false
 is glaze .settings.rounding_power 3.5
 is both .settings.shadow_sharp true
 
+# A frame by itself turns an ordinary palette into a film, using the
+# original wallpaper. The theme hook can supply missing toolkit styles.
+plain=$run/themes/plain
+"$here/tools/theme-build.py" --contract "$plain" >/dev/null
+[[ ! -e $plain/gtk3.css && ! -e $plain/gtk.css ]] || fail "stock theme acquired GTK styles"
+cp "$here/docs/examples/borrowed-light.glsl" "$plain/frame.glsl"
+[[ $("$here/tools/film" "$plain") == "$here/lenses/still.frag" ]] || fail "frame alone did not select still"
+"$here/tools/check-film" "$plain"
+echo '/* Dresscode GTK placeholder */' >"$plain/gtk3.css"
+echo '/* My own GTK rules */' >"$plain/gtk.css"
+"$here/tools/theme-build.py" --contract "$plain" >/dev/null
+grep -q 'button:focus' "$plain/gtk3.css" || fail "missing GTK 3 controls"
+[[ $(<"$plain/gtk.css") == '/* My own GTK rules */' ]] || fail "overwrote custom GTK rules"
+head -1 "$plain/frame.glsl" >"$run/missing.glsl"
+if "$here/tools/check-film" "$run/missing.glsl" 2>/dev/null; then fail "accepted a missing frame()"; fi
+
 ((failed)) && exit 1
 echo "check-materials: the plugin, film.lua and the tools resolve $checked themes alike, and every rule holds"

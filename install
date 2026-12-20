@@ -232,7 +232,7 @@ if [[ -z $remove ]]; then
     # A film still being built stays out of Omarchy's theme list until it has
     # a colors.toml and a world (tools/film).
     if [[ ! -f $theme/colors.toml ]] || ! "$here/tools/film" "$theme" >/dev/null; then
-      echo "skipped $slug: no colors.toml, or no backdrop.frag, lens or material" >&2
+      echo "skipped $slug: no colors.toml, or no backdrop.frag, frame.glsl, lens or material" >&2
       continue
     fi
     python3 "$here/tools/theme-build.py" "$theme" >/dev/null
@@ -289,17 +289,19 @@ if [[ -n $remove && -f ~/.local/state/omarchy/current/theme.name ]]; then
   fi
 fi
 
-# GTK reads one stylesheet per user. It imports the applied theme's, which a
-# film theme ships and every other theme gets empty from this template, so a
-# stock theme looks as it always has. The import goes first in the user's
-# stylesheet.
+# Import the active theme before the user's rules. Stock themes leave
+# the import empty. The contract hook fills it for source-only films.
 if [[ -z $remove ]]; then
-  echo '/* No GTK styling of its own: film themes ship a gtk.css. */' | made ~/.config/omarchy/themed/gtk.css.tpl
-  import='@import url("file://'"$HOME"'/.local/state/omarchy/current/theme/gtk.css");'
-  gtk=~/.config/gtk-4.0/gtk.css
-  made "$gtk" </dev/null
-  gtk=$(readlink -f "$gtk")
-  grep -qxF "$import" "$gtk" || put_line "$gtk" "$import"
+  for version in 4 3; do
+    css=gtk.css
+    if [[ $version == 3 ]]; then css=gtk3.css; fi
+    echo '/* Dresscode GTK placeholder */' | made ~/.config/omarchy/themed/"$css.tpl"
+    import="@import url(\"file://$HOME/.local/state/omarchy/current/theme/$css\");"
+    gtk=~/.config/gtk-$version.0/gtk.css
+    made "$gtk" </dev/null
+    gtk=$(readlink -f "$gtk")
+    grep -qxF "$import" "$gtk" || put_line "$gtk" "$import"
+  done
 fi
 
 # Voxtype's dictation popup follows the theme the same way: its style is the
@@ -476,7 +478,9 @@ if [[ -z $remove ]]; then
   for material in "$here"/materials/*.toml; do
     made ~/.local/share/omarchy-cinema/materials/"${material##*/}" <"$material"
   done
-  made ~/.local/share/omarchy-cinema/templates/theme.css.tpl 644 <"$here/templates/theme.css.tpl"
+  for template in theme.css.tpl gtk.css.tpl gtk3.css.tpl; do
+    made ~/.local/share/omarchy-cinema/templates/"$template" 644 <"$here/templates/$template"
+  done
   made "$contract_hook" 755 <<'EOF'
 #!/bin/bash
 # Emits theme.json and theme.css atomically for the applied theme.
@@ -506,15 +510,14 @@ theme=~/.local/state/omarchy/current/theme
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/omarchy-theme-set.lock"
 flock 9
 [[ -f $theme/foot.ini ]] || exit 0
-# A glass film, as film.lua reads one: a backdrop.frag, a lens or a material,
+# A glass film, as film.lua reads one: a backdrop.frag, frame.glsl, lens or a material,
 # and its settings' glass under 1.
 python3 -IB - ~/.local/share/omarchy-cinema/tools "$theme" <<'PY' || exit 0
-import re, sys
-from pathlib import Path
+import sys
 sys.path.insert(0, sys.argv[1])
 import materials
 settings, named = materials.settings(sys.argv[2])
-film = named or re.fullmatch("[a-z0-9-]+", settings.get("lens", "")) or (Path(sys.argv[2]) / "backdrop.frag").is_file()
+film = materials.is_film(sys.argv[2], settings, named)
 try:
     glass = float(settings.get("glass", "0.85"))
 except ValueError:

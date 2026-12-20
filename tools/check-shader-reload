@@ -85,6 +85,36 @@ for _ in {1..100}; do
 done
 [[ $now == "0.4321 1" ]] || fail "cinema live did not show the staged glass: $(cinema -c .)"
 (($(loads) == 2)) || fail "cinema live loaded the glass again ($(loads) loads)"
+# Replace only the frame. A bad edit must leave the live program in place.
+original=$(cinema .frame)
+live_frame() {
+  local from
+  from=$(($(lines) + 1))
+  [[ $(hyprctl cinema live) == ok ]] || fail "frame edit failed"
+  why=$(held "$from") || fail "after frame edit: $why"
+  [[ $(cinema .frame) == "$1" ]] || fail "expected $1, saw $(cinema .frame)"
+  (($(loads) == 2)) || fail "editing a frame reloaded glass"
+}
+rm -f "$run/live/frame.glsl"
+cp "$here/docs/examples/borrowed-light.glsl" "$run/live/frame.glsl"
+live_frame frame.glsl
+echo 'this is invalid' >>"$run/live/frame.glsl"
+live_frame frame.glsl
+rm "$run/live/frame.glsl"
+if [[ $original == frame.glsl ]]; then ln -s "$here/themes/$second/frame.glsl" "$run/live/frame.glsl"; fi
+live_frame "$original"
+
+# A plain palette with just the same file loads it from a cold start.
+# A broken file at theme switch falls back to still's built-in frame.
+mkdir "$run/plain"
+printf 'background = "#142536"\nglass = "0.725"\n' >"$run/plain/colors.toml"
+cp "$here/docs/examples/borrowed-light.glsl" "$run/plain/frame.glsl"
+apply "$run/plain"
+[[ $(cinema .frame) == frame.glsl ]] || fail "frame alone did not load"
+echo 'this is invalid' >>"$run/plain/frame.glsl"
+sed -i 's/0.725/0.625/' "$run/plain/colors.toml"
+apply "$run/plain"
+[[ $(cinema .frame) == inline ]] || fail "bad frame displaced the still lens's edge"
 [[ $(hyprctl cinema nonsense) == unknown ]] || fail "hyprctl cinema nonsense did not answer unknown"
 errors=$(hyprctl configerrors)
 [[ -z ${errors//[[:space:]]/} ]] || fail "config errors: $errors"
@@ -92,4 +122,4 @@ errors=$(hyprctl configerrors)
 # Hyprland's own exit, for a Lua config; the trap ends what is left.
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || true
 for _ in {1..20}; do kill -0 "$hyprland" 2>/dev/null || break; sleep 0.1; done
-echo "check-shader-reload: $first and $second hold through shader reloads, the switch between them loads no shader, and cinema live shows a staged glass at once"
+echo "check-shader-reload: $first and $second hold through shader reloads, the switch between them loads no shader, and standalone frames load, reload and fall back"

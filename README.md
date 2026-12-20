@@ -59,8 +59,17 @@ editor themes and skipping hardware-gated themes on non-matching machines), and
 
 ## Write your own
 
-The [shader guide](docs/shaders.md) covers writing a theme's shader,
-checking it and rendering it off screen.
+Start with a palette. To give every window a custom edge, drop
+[Borrowed Light](docs/examples/borrowed-light.glsl) beside `colors.toml`
+as `frame.glsl`. It picks up the light just outside each window and brightens
+with focus. Share that one file with another designer. Their wallpaper,
+palette and backdrop still set the scene.
+
+Dresscode draws the edge in Hyprland, so apps need no changes. Standard
+GTK 3 and GTK 4 controls also pick up styling through GTK. Apps that draw
+their own controls can keep their own look inside the window.
+
+The [shader guide](docs/shaders.md) covers writing and previewing both shaders.
 
 ## Install
 
@@ -162,12 +171,12 @@ minutes:
 
 - **One CLI (`tools/live-theme`):**
   - `tools/live-theme new my-theme --light` (or `--dark`) scaffolds a working
-    live theme with material tokens and a starter shader for the current contract.
+    live theme with a palette, backdrop and removable frame.
   - `tools/live-theme check themes/my-theme` compiles the shader and verifies
     all four guarantees (glass gap >= 10/255, WCAG text >= 4.5:1, control
     contrast >= 3:1, zero-blur elevation).
   - `tools/live-theme build themes/my-theme` generates `theme.json`,
-    `theme.css`, `gtk.css`, `btop.theme`, `t3code.json`, `t3code.css`,
+    `theme.css`, `gtk.css`, `gtk3.css`, `btop.theme`, `t3code.json`, `t3code.css`,
     `shell.toml`, `shell.bar.toml`, `icons/`, and the app themes for
     Obsidian, VS Code, Qt, Chromium, Helix, and Claude Code from
     `colors.toml` alone.

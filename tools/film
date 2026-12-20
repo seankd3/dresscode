@@ -3,7 +3,7 @@
 # sibling .frag (plugin/theme.hpp, filmShaders()): the lens its colors.toml
 # names, from this checkout's lenses/, else its own backdrop.frag, else the
 # still lens. Exits 1, printing nothing, for a theme that is no film: one
-# with no backdrop.frag or material.toml that names no lens and no material
+# with no backdrop.frag, frame.glsl or material.toml that names no lens and no material
 # (film.lua's rule). Its settings are its colors.toml over its material's
 # (tools/materials.py).
 #
@@ -14,7 +14,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 theme=${1%/}
 settings=$("$here/tools/materials.py" "$theme") || exit 1
 lens=$(jq -r '.settings.lens // "" | select(test("^[a-z0-9-]+$"))' <<<"$settings")
-[[ -n $lens || -f $theme/backdrop.frag || $(jq -r .named <<<"$settings") == true ]] || exit 1
+[[ -n $lens || -f $theme/backdrop.frag || -f $theme/frame.glsl || $(jq -r .named <<<"$settings") == true ]] || exit 1
 for film in ${lens:+"$here/lenses/$lens.frag"} "$theme/backdrop.frag" "$here/lenses/still.frag"; do
   [[ -f $film ]] && { echo "$film"; exit 0; }
 done

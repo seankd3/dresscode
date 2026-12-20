@@ -66,12 +66,19 @@ def scene(ctx, theme, film, image, logical, pixels, bar, t, windows, focused, ve
     backdrop, reading `world`, the backdrop drawn at half size, as the
     plugin's frames do."""
     contract = (ROOT / "plugin/contract.glsl").read_text().replace("#version 300 es", "#version 330 core")
-    source = contract + "\n#line 1\n" + film + (FIELD_MAIN if stepping else BACKDROP_MAIN if frame is None else FRAME_MAIN)
+    shader = film
+    edge = theme / "frame.glsl"
+    if frame is not None and edge.is_file():
+        shader = edge.read_text()
+        if shader.partition("\n")[0].rstrip() != contract.splitlines()[1]:
+            raise ValueError(f"{edge} needs {contract.splitlines()[1]}")
+    source = contract + "\n#line 1\n" + shader + "\n" + (FIELD_MAIN if stepping else BACKDROP_MAIN if frame is None else FRAME_MAIN)
     program = ctx.program(vertex_shader=VERTEX, fragment_shader=source)
     if frame is not None:
         if "frameWindow" in program:
             program["frameWindow"].value = frame
-        program["frameAlpha"].value = 1.0
+        if "frameAlpha" in program:
+            program["frameAlpha"].value = 1.0
         if "frameBorder" in program:
             program["frameBorder"].value = 2.0
 
