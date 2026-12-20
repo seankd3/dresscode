@@ -179,9 +179,11 @@ minutes:
   with 10-line integration recipes for Electron/Web/Tailwind, GTK4, Qt/QML, and
   TUIs.
 
-`tools/live-theme preview <theme-dir>` renders the shader off screen.
-Larger jobs wait for an idle desktop
-(`tools/yield`). [SPEC.md](SPEC.md) is the design and [the shader contract](plugin/contract.glsl)
+Keep working while you preview a theme. `tools/live-theme preview <theme-dir>`
+renders a smaller image with the same layout. `tools/theme-previews <slug>`
+captures a full-size desktop with four real apps on a slower hidden display.
+Heavy benchmarks and captures above 2880×1800 still wait for an idle desktop.
+[SPEC.md](SPEC.md) describes the design and [the shader contract](plugin/contract.glsl)
 lists everything a shader can read.
 
 ## Credits

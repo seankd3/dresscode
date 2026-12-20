@@ -153,12 +153,15 @@ or voice wakes immediately to full rate.
 
 ## Measuring
 
-- A bench takes frames from the session on the same GPU, and GPU priority
-  does not protect it, so benches yield to the person at the screen: every
-  tool that draws on the GPU runs in `tools/yield`, which gives a run 15 s
-  and 1440x900 at most while someone is there, and a gap as long after it.
-  What does not fit waits in its queue for the session locked or every
-  monitor asleep, and ends the moment someone is back.
+- `tools/yield` runs one GPU job at a time. While someone uses the screen,
+  `tools/hidden-desktop` and `tools/theme-previews` can capture up to
+  2880x1800 at 6 Hz. The hidden output and frameclock share that rate so
+  the watchdog uses the right frame budget. Use these captures for appearance.
+- To measure motion at 60 Hz, use `tools/yield --queue` with the capture
+  command. Full-speed jobs get up to 1440x900 and 15 seconds including
+  teardown while the screen is in use, with an equal gap afterward.
+  Larger jobs and explicitly queued runs wait until the session locks or
+  all monitors sleep. They yield when the person returns.
 - The GPU clock is not fixed (754 MHz to 2026-11-04, about 1000 since,
   2340 once under load): record it per run and compare
   only runs at one clock. One build's runs at both, 3 windows: at 754 a

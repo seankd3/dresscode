@@ -7,8 +7,9 @@ checked without a live session. Draw only shader pixels. Omarchy owns thumbnails
     uv run tools/preview.py <theme-dir> [seconds ...]
     uv run tools/preview.py <theme-dir> --answers [seconds]
 
-Writes <theme-dir>/../../scratch/preview/<theme>-empty-<t>.png at
-2880 x 1800 (2304 x 1440 logical at 1.25). With --answers it writes
+Writes scratch/preview/<theme>-empty-<t>.png at 2880 x 1800, or
+1440 x 900 while the screen is in use (same 2304 x 1440 layout).
+With --answers it writes
 <theme>-answers-<t>.png instead: the film answering the desktop
 (specs/depth.md) in four frames, at rest, a window dragged, a window just
 landed while you speak into the focused one, and a window opening, one
@@ -28,7 +29,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGICAL = (2304, 1440)
-PIXELS = (2880, 1800)
 BAR = 26.0
 GAP = 64.0
 
@@ -46,6 +46,8 @@ def enter():
 
 
 CAP = enter()
+# Keep the logical layout when a quick preview needs fewer pixels.
+PIXELS = CAP or (2880, 1800)
 
 
 def fits(size):

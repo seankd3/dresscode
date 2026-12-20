@@ -13,7 +13,10 @@ tools/live-theme preview ./sky --answers
 ```
 
 Use Python 3.11+, jq and glslangValidator. Rendering uses uv, EGL and
-`tools/yield`. Exit 75 means the GPU work is deferred.
+`tools/yield`. While you work, both preview commands draw at 1440×900
+with the same layout as the 2880×1800 render. A full desktop capture
+keeps its resolution and asks for fewer frames. Exit 75 means the GPU
+work was queued.
 
 ## Authoring
 

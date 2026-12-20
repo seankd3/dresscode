@@ -9,16 +9,17 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
+# If rendering must wait, queue both popup states with their backdrop.
+"$here/tools/yield" --within >/dev/null || exec "$here/tools/yield" "$0" "$@"
 theme=$(cd "$1" && pwd)
 slug=$(basename "$theme")
 out=$here/scratch/preview
-backdrop=$out/$slug-windows-12.png
-[[ -f $backdrop ]] || uv run -q "$here/tools/preview.py" "$theme" 12 >/dev/null
+backdrop=$(uv run -q "$here/tools/preview.py" "$theme" 12)
 # The film's popup builds on FilmOsd, which ./install puts beside it.
 install -m 644 "$here/osd/FilmOsd.qml" "$theme/osd-$slug/FilmOsd.qml"
 
 for state in recording transcribing; do
-  QT_QPA_PLATFORM=offscreen QML_XHR_ALLOW_FILE_READ=1 \
+  QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 \
     timeout 20 /usr/lib/qt6/bin/qml "$here/tools/osd-preview.qml" -- \
     "$theme" "$backdrop" "$state" "$out/$slug-osd-$state.full.png"
   # The bottom middle of the screen, where the popup sits.

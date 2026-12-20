@@ -343,8 +343,12 @@ where it is never on screen: your desktop with the checkout's `./install`
 and a chosen film applied (Omarchy's own headless theme switch), drawing into
 `tools/frameclock`, a Wayland compositor with no screen that takes each frame,
 reads it, and asks for the next. What it reads is what a display would scan
-out. A screenshot copies the frame before Hyprland's last pass into that
-buffer, and showed a moving desktop while the panel held one frame (issue 43). It runs in a sandbox with your configuration and the
+out. During direct captures while the computer is in use, the hidden display
+and Hyprland both run at 6 Hz so the engine budgets for the frames it gets.
+The shell must finish revealing the desktop before the capture starts.
+Timing tests keep their 60 Hz display. A screenshot copies the frame before
+Hyprland's last pass into that buffer, and showed a moving desktop while the
+panel held one frame (issue 43). It runs in a sandbox with your configuration and the
 checkout as throwaway copies, none of your other files and no route to your
 session (no compositor, Hyprland socket, bus, `/run` or network of yours), and
 every process ends with it. A Hyprland nested in the session drew only while

@@ -8,15 +8,16 @@
 #   tools/yield --queue <command> [args]  queues it
 #
 # Someone is at the screen unless their session is locked or every monitor
-# sleeps (read from logind and Hyprland, never changed). While someone is, a
-# run has 15 s with its teardown and at most 1440x900, and the next run starts
+# sleeps (read from logind and Hyprland, never changed). While someone is,
+# hidden desktop captures get up to 2880x1800 at 6 Hz. Full-speed work has
+# 15 s with its teardown and at most 1440x900, and the next run starts
 # no sooner than as long again after it ends. While nobody is, a run has 20
 # minutes and ends the moment someone is back. Every run is alone (one lock),
 # at the lowest CPU and disk priority, and is a user service whose main
 # process is its supervisor (--supervise): every process the run started ends
 # with the supervisor, however that ends, and the supervisor ends the run when
-# whoever asked for it is gone. A run that does not fit (more than 1440x900,
-# past its 15 s, or someone came back to it) waits in the queue and exits 75;
+# whoever asked for it is gone. A run that does not fit (too large, past
+# its short slot, or someone came back to it) waits in the queue and exits 75;
 # the queue runs, in order, whenever nobody is at the screen.
 #
 #   tools/yield --within [WxH]   for the tools: 1 outside any run; in one, 0
@@ -31,6 +32,8 @@
 set -uo pipefail
 
 door=$(realpath "$0")
+# A terminal outside the graphical login can still use its user manager.
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$UID}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-cinema/bench
 runs=$XDG_RUNTIME_DIR/omarchy-cinema-bench
 mkdir -p "$state/queue" "$state/out" "$runs"
@@ -60,15 +63,16 @@ arm() {
     systemd-run --user -q --collect --unit=omarchy-cinema-bench "$door" --runner 2>/dev/null
 }
 
-# Published whole: the runner never sees half a file.
-enqueue() {
+# The saved environment belongs to the caller alone. Publish it whole.
+enqueue() (
   local envs name
+  umask 077
   mapfile -d '' -t envs < <(env -0)
   name=$(date +%s%N)
   printf '%s\0' "$PWD" "${#envs[@]}" "${envs[@]}" "$@" >"$state/new.$name" && mv "$state/new.$name" "$state/queue/$name"
   arm
   echo "yield: queued, to run once nobody is at the screen: $*" >&2
-}
+)
 
 # One run, as a user service with this environment, directory and output,
 # supervised; its status, or 75 when it waits in the queue (QUEUED: it is
@@ -104,8 +108,18 @@ supervise() {
   flock 9
   kill -0 "$client" 2>/dev/null || exit 1
   read -r gap 2>/dev/null <"$runs/gap" && ((gap > EPOCHSECONDS)) && sleep $((gap - EPOCHSECONDS))
-  present && who=present max=1440x900 limit=11
-  [[ $who == present && -n $queued ]] && exit 75
+  unset YIELD_CAPTURE
+  if present; then
+    [[ -z $queued ]] || exit 75
+    # Only these two entry points draw through frameclock for the whole
+    # run. The QA benchmark also draws directly on the GPU.
+    if [[ $1 -ef ${door%/*}/hidden-desktop || $1 -ef ${door%/*}/theme-previews ]]; then
+      who=capture max=2880x1800
+      export YIELD_CAPTURE=1
+    else
+      who=present max=1440x900 limit=11
+    fi
+  fi
   read -r start _ < <(proc $$)
   echo "$start $max" >"$runs/$$"
   trap 'rm -f "$runs/$$" "$runs/$$.waits"' EXIT

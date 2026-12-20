@@ -13,5 +13,10 @@ dofile(os.getenv("HOME") .. "/.config/hypr/hyprland.lua")
 
 -- The screen is frameclock's window, and the pointer it never has is not
 -- drawn.
-hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x0", scale = tonumber(os.getenv("HIDDEN_DESKTOP_SCALE")) })
+hl.monitor({
+  output = "WAYLAND-1",
+  mode = os.getenv("HIDDEN_DESKTOP_MODE") or "preferred",
+  position = "0x0",
+  scale = tonumber(os.getenv("HIDDEN_DESKTOP_SCALE")),
+})
 hl.config({ cursor = { invisible = true } })
