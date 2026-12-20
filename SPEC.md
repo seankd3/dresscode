@@ -116,9 +116,12 @@ settings name a `lens` or a `material`; any other theme gets nothing from the
 engine.
 Super+Ctrl+Space changes the background and the rule picks again. A lens
 reads the theme's `accent` and `background` for the colours it shares with
-the theme, so one lens serves any theme; the four in `lenses/` came from
-Gruvbox (`oil-brushstrokes`), Kanagawa (`woodblock-sea`), Nord
-(`arctic-atmosphere`) and Tokyo Night (`nocturnal-twilight`).
+the theme, so one lens serves many themes. Gruvbox uses `oil-brushstrokes`,
+Kanagawa `woodblock-sea`, Nord `arctic-atmosphere` and Tokyo Night
+`nocturnal-twilight`. Both Loggia themes use `laid-paper`. It takes the
+paper's stiffness from the background's brightness and draws a cast shadow
+in the window's own frame. A window underneath catches that shadow closer
+than the wall does. Pair it with `light_angle = "50"` and `reach = "48"`.
 
 **Loaded by the config.** `film.lua` names the bridge (`backdrop.so`) on
 every config load, so Hyprland loads it on the first load that names it, at
@@ -198,7 +201,10 @@ light: the contract gives it no `light_angle`.
 (plugin/glass.glsl, `cinemaGlassOf()` and `cinemaFrostOf()`). `background` and
 `lighter_background` are the film's `glass`. `dark_background`, where apps
 put sidebars (T3 Code's, Files'), is 35% of the way from it to opaque, and
-`darker_background`, the shell's menu and launcher, is 72% of the way. Both dark shades sit over a frost
+`darker_background` is 72% of the way. The shell's menu and launcher use
+this deepest shade. Bevelled paper uses `lighter_background` for those
+two temporary sheets, with the selected row still opaque.
+Both dark shades sit over a frost
 twice as wide, made one level below the other in Hyprland's blur texture.
 So a sidebar reads as a thicker pane of frosted glass, even where its shade
 is only a level or two from the background's. The step adds no setting: a

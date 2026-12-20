@@ -734,8 +734,8 @@ def generate_files(theme_dir, contract_only=False, portable=False):
     name_file = theme_dir.parent / "theme.name"
     if slug == "theme" and name_file.is_file():
         slug = name_file.read_text().strip() or slug
-    raw, _ = materials.settings(theme_dir)
-    contract, flat = resolve_material(raw, slug, portable)
+    colors, own = materials.sources(theme_dir)
+    contract, flat = resolve_material(materials.merge(colors, own), slug, portable)
     files = {
         "theme.json": json.dumps(contract, indent=2) + "\n",
         "theme.css": render_template("theme.css.tpl", flat),
@@ -746,6 +746,10 @@ def generate_files(theme_dir, contract_only=False, portable=False):
     # obsidian.css carries the contract itself, the way any Electron app
     # injects theme.css, and maps the app's variables onto it.
     flat = {**flat, "theme_css": files["theme.css"].rstrip()}
+    # Over bevelled paper a temporary sheet admits light like vellum.
+    # The selected row keeps its solid fill and the bar its deep shade.
+    vellum = materials.name_of(colors, own) == "paper" and flat["elev_style"] == "bevel"
+    flat["shell_menu"] = flat["glass_raised" if vellum else "glass_deep"]
     overrides = theme_dir / "overrides"
     for out_name, _ in TARGETS:
         content = render_template(f"{out_name}.tpl", flat)
