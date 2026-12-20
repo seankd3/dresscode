@@ -440,12 +440,7 @@ vec4 backdrop(vec2 px) {
         light += SAGE * x * x * x * focusAlpha * (0.03 + 0.03 * voice + 0.06 * windowFlare(focusedIndex, 0.7));
     }
     float below;
-    if (reserved.x > 0.5) {
-        // Deepen the top sky under a transparent bar so light bar ink keeps 4.5:1.
-        float barShade = smoothstep(reserved.x + 28.0 * u1, reserved.x * 0.5, px.y);
-        col = mix(col, PITCH, barShade * 0.82);
-        if (atBar(px, below)) light += mix(SAGE, PARCH, 0.5) * glowLine(abs(below), 1.1) * 0.05;
-    }
+    if (atBar(px, below)) light += mix(SAGE, PARCH, 0.5) * glowLine(abs(below), 1.1) * 0.05;
     col += light;
 
     if (spread > 0.0) return vec4(encode(underGlass(col)), 1.0);
