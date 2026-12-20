@@ -152,7 +152,7 @@ reads the theme from one uniform block and cross-fades to the new look in
 280 ms. Each monitor draws only as much as it must: Off under a fullscreen
 window, Still when nothing moves, Paced for slow ambient motion (60 Hz on AC,
 6 Hz on battery), Live while you drag. A GPU watchdog steps a film that is
-too heavy down to smaller, then slower, then still. A driver hang can still
+too heavy down to slower, then smaller, then still. A driver hang can still
 interrupt the session. `hyprctl cinema` shows what each monitor is doing.
 
 ## Make your own theme or add app support

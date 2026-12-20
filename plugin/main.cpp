@@ -1731,9 +1731,10 @@ void main() {
     // One more of the backdrop's GPU times on `monitor`, in ms: its median
     // as a share of the frame (two frames from the half-rate step) against
     // the budget, HOT_FRAMES in a row over it stepping down and CALM_FRAMES
-    // in a row under half of it stepping up. Each step is said once on
-    // Hyprland's stderr (the journal, in a session) and draws the monitor
-    // whole.
+    // in a row with room for the step above stepping up: under half of it,
+    // or a quarter from the small world, where the step above draws four
+    // times the pixels. Each step is said once on Hyprland's stderr (the
+    // journal, in a session) and draws the monitor whole.
     void judge(SWatchdog& dog, const PHLMONITOR& monitor, float ms) {
         dog.times[dog.next] = ms;
         dog.next            = (dog.next + 1) % MEDIAN_OF;
@@ -1744,7 +1745,7 @@ void main() {
         const float frame   = 1000.F / std::max(monitor->m_refreshRate, 1.F) * (dog.step >= STEP_HALF_RATE ? 2.F : 1.F);
         const float budget  = (onBattery(Clock::now()) ? BUDGET_BATTERY : BUDGET_AC) * frame;
         dog.hot             = dog.median > budget ? dog.hot + 1 : 0;
-        dog.calm            = dog.median < budget / 2 ? dog.calm + 1 : 0;
+        dog.calm            = dog.median < budget / (dog.step >= STEP_SMALL ? 4 : 2) ? dog.calm + 1 : 0;
         int to              = dog.step;
         // Half the rate gives a frame twice the time, so a film further over
         // than that goes straight to the small world.
@@ -2020,9 +2021,10 @@ void main() {
             // quarter the size, so a hostile film's frame costs a sixteenth.
             // It is the screen's own picture: the world drawn for the frost is
             // the glass's alone (contract.glsl's `spread`), which a film may
-            // fold or dim.
+            // fold or dim. It has the shape of what `proj` draws into, the
+            // monitor's pixels before its transform.
             const int                by = state.watchdog.step >= STEP_STILL ? 4 : 2;
-            const std::array<int, 2> want{std::max(1, int(monitor->m_transformedSize.x) / by), std::max(1, int(monitor->m_transformedSize.y) / by)};
+            const std::array<int, 2> want{std::max(1, int(monitor->m_pixelSize.x) / by), std::max(1, int(monitor->m_pixelSize.y) / by)};
             GLint                    draw = 0;
             glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
             std::array<GLint, 4> viewport{};
