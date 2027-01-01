@@ -88,8 +88,9 @@ support. Each folder is self-contained. No Dresscode installation is needed.
 | --- | --- |
 | ![Wii with the menu and bottom dock](superthemes/wii-native/preview.png) | ![Tron Legacy with an amber focused window](superthemes/tron-legacy-native/preview.png) |
 
-On a build with Supertheme support, link either or both from the checkout
-and pick them with Super+Ctrl+T. The names keep the Cinema editions available.
+On a build with Supertheme support, link either or both and pick them with
+Super+Ctrl+T. Omarchy treats linked themes as local files, so only link a
+checkout you trust. The names keep the Cinema editions available.
 
 ```sh
 mkdir -p ~/.config/omarchy/themes
