@@ -73,11 +73,35 @@ The [shader guide](docs/shaders.md) covers writing and previewing both shaders.
 
 ## Install
 
-Clone the collection once for either desktop option.
+Clone the collection once for any of the options below.
 
 ```sh
 git clone https://github.com/seankd3/dresscode ~/dresscode
 ```
+
+### Native Superthemes
+
+**Wii Native** and **Tron Legacy Native** use Omarchy's own `theme.toml`
+support. Each folder is self-contained. No Dresscode installation is needed.
+
+| [Wii Native](superthemes/wii-native/theme.toml) | [Tron Legacy Native](superthemes/tron-legacy-native/theme.toml) |
+| --- | --- |
+| ![Wii with the menu and bottom dock](superthemes/wii-native/preview.png) | ![Tron Legacy with an amber focused window](superthemes/tron-legacy-native/preview.png) |
+
+On a build with Supertheme support, link either or both and pick them with
+Super+Ctrl+T. Omarchy treats linked themes as local files, so only link a
+checkout you trust. The names keep the Cinema editions available.
+
+```sh
+mkdir -p ~/.config/omarchy/themes
+ln -sT ~/dresscode/superthemes/wii-native ~/.config/omarchy/themes/wii-native
+ln -sT ~/dresscode/superthemes/tron-legacy-native ~/.config/omarchy/themes/tron-legacy-native
+```
+
+Omarchy switches the frame artwork with focus. Its wallpaper player loops
+the silver waves or the Grid independently of the windows and uses the
+matching still on battery or with animations off. Dragging windows leaves
+no trail. To remove either theme, switch away and unlink its shortcut.
 
 ### Try one theme on stock Omarchy
 

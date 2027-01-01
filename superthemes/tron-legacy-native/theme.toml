@@ -1,0 +1,217 @@
+[theme]
+name = "Tron Legacy Native"
+description = "A black glass console above a moving grid. Orange marks the active circuit."
+mode = "dark"
+
+[colors]
+accent = "#00d9ff"
+selection = "#06323d"
+muted = "#7fb9c4"
+background = "#020508"
+dark_background = "#010305"
+darker_background = "#06212b"
+lighter_background = "#0a141b"
+foreground = "#e9fdff"
+dark_foreground = "#9ddde8"
+light_foreground = "#e9fdff"
+bright_foreground = "#ffffff"
+red = "#ff5a3c"
+yellow = "#ffc857"
+orange = "#ff8a1f"
+green = "#3cffb4"
+cyan = "#9ff8ff"
+blue = "#00b4ff"
+magenta = "#c58cff"
+brown = "#a86a2a"
+bright_red = "#ff8a73"
+bright_yellow = "#ffdc8f"
+bright_green = "#8cffd6"
+bright_cyan = "#d2fcff"
+bright_blue = "#66d4ff"
+bright_magenta = "#dcbcff"
+
+[icons]
+name = "Cutout"
+main = "accent"
+mark = "cyan"
+contrast = "background"
+
+[hyprland]
+gaps_in = 6
+gaps_out = 14
+rounding = 0
+active_border = "orange #ffdfa3 45deg"
+inactive_border = "accent"
+active_opacity = 1.0
+inactive_opacity = 0.96
+
+[hyprland.blur]
+enabled = true
+size = 3
+passes = 2
+noise = 0.008
+
+[hyprland.shadow]
+enabled = true
+color = "#ff7b1677"
+color_inactive = "#00cbff66"
+range = 16
+offset = [0, 0]
+render_power = 3
+
+[hyprland.animations.windowsIn]
+speed = 1.8
+curve = [0.14, 0.95, 0.24, 1]
+style = "popin 96%"
+
+[hyprland.animations.windowsOut]
+speed = 1.3
+curve = [0.42, 0, 1, 1]
+style = "popin 98%"
+
+[windows.frame]
+image = "art/amber.svg"
+image_inactive = "art/circuit.svg"
+size = 5
+slice = 10
+repeat = 120
+
+[windows.titlebar]
+height = 30
+icon = false
+title = true
+font = "JetBrainsMono Nerd Font"
+font_size = 12
+align = "left"
+color = "#180e09"
+color_inactive = "darker_background"
+text_color = "orange"
+text_color_inactive = "cyan"
+buttons = [
+  { action = "minimize", image = "art/minus.svg", size = 18 },
+  { action = "maximize", image = "art/plus.svg", size = 18 },
+  { action = "close", image = "art/close.svg", image_hover = "art/close-hot.svg", size = 18 },
+]
+
+[terminal]
+opacity = 0.76
+blur = true
+
+[shell.font]
+family = "JetBrainsMono Nerd Font"
+base_size = 12
+
+[bar]
+position = "top"
+background = "opaque"
+widgets = [
+  { id = "omarchy.menu", label = "GRID", attached = true },
+  { id = "omarchy.workspaces", image = "art/used.svg", image_active = "art/active.svg", image_empty = "art/empty.svg", image_size = 17 },
+  { id = "omarchy.clock", format = "ddd  HH:mm", format_alt = "yyyy-MM-dd" },
+]
+
+[shell.bar]
+size_horizontal = 30
+background = "#031016"
+text = "cyan"
+active = "orange"
+border = "accent cyan accent 0deg"
+border_width = "0 0 1"
+
+[dock]
+position = "bottom"
+background = "glassy"
+visibility = "hidden"
+
+[shell.dock]
+border = "accent"
+border_width = 1
+background_alpha = 0.92
+
+[shell.controls]
+normal_border = "#18788e"
+normal_border_alpha = 1
+normal_color = "accent"
+hover_cursor_color = "accent"
+hover_cursor_border = "cyan"
+hover_cursor_border_alpha = 1
+focus_color = "orange"
+focus_border = "orange"
+focus_border_alpha = 1
+selected_color = "accent"
+selected_border = "accent"
+selected_border_width = 1
+field_border = "#18788e"
+field_focus_border = "orange"
+
+[shell.menu]
+art = "art/ring.svg"
+art_height = 54
+frame_image = "art/circuit.svg"
+frame_size = 5
+frame_slice = 10
+frame_repeat = 120
+background = "#051a24 #020508 90deg"
+background_alpha = 0.98
+selected_background = "#532606 #190f08 0deg"
+selected_background_alpha = 1
+selected_text = "#ffcc89"
+selected_border = "orange"
+selected_border_alpha = 1
+selected_border_width = "1 1 1 4"
+shadow_color = "accent"
+shadow_alpha = 0.34
+shadow_blur = 22
+shadow_offset_y = 0
+scrim_alpha = 0.4
+
+[shell.popups]
+frame_image = "art/circuit.svg"
+frame_size = 5
+frame_slice = 10
+frame_repeat = 120
+background = "#051a24 #020508 90deg"
+shadow_color = "accent"
+shadow_alpha = 0.28
+shadow_offset_y = 0
+
+[shell.notifications]
+frame_image = "art/amber.svg"
+frame_size = 5
+frame_slice = 10
+frame_repeat = 120
+background = "#190e06 #020508 90deg"
+countdown = "orange"
+
+[shell.tooltip]
+border = "accent"
+text = "cyan"
+
+[desktop]
+widgets = [
+  { id = "clock", position = "top-right", offset = [52, 74], size = 64, color = "cyan", format = "HH:mm" },
+  { id = "date", position = "top-right", offset = [54, 154], size = 18, color = "accent", format = "ddd  yyyy-MM-dd" },
+]
+
+[lock]
+position = "center"
+offset = [0, 36]
+blur = false
+widgets = [
+  { id = "picture", position = "center", offset = [0, -218], size = 52, image = "art/ring.svg" },
+  { id = "clock", position = "center", offset = [0, -136], size = 78, color = "cyan", format = "HH:mm" },
+  { id = "date", position = "center", offset = [0, -76], size = 20, color = "accent" },
+]
+
+[shell.lock]
+border = "accent"
+border_active = "orange"
+border_width = 2
+placeholder = "dark_foreground"
+
+[shell.dictation]
+shape = "bars"
+colors = "accent cyan orange"
+
+[keyboard]
+color = "accent"

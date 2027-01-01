@@ -1,0 +1,212 @@
+[theme]
+name = "Wii Native"
+description = "Porcelain channels, a silver wave and a ring of pool blue"
+mode = "light"
+
+[colors]
+accent = "#0c7eb3"
+selection = "#c8e6f5"
+muted = "#4c5461"
+background = "#f4f5f7"
+dark_background = "#dce0e7"
+darker_background = "#cdd3dc"
+lighter_background = "#eaedf1"
+foreground = "#12161c"
+dark_foreground = "#3b424d"
+light_foreground = "#252b34"
+bright_foreground = "#07090d"
+red = "#b52828"
+yellow = "#7a5600"
+orange = "#9e4400"
+green = "#0f6e40"
+cyan = "#00698c"
+blue = "#165ba6"
+magenta = "#7240ad"
+brown = "#6e4a2b"
+bright_red = "#c23232"
+bright_yellow = "#855e00"
+bright_green = "#117a48"
+bright_cyan = "#007399"
+bright_blue = "#1e66b5"
+bright_magenta = "#7c4ab8"
+
+[icons]
+name = "Papercraft"
+main = "#2db3ec"
+main_end = "#0877b6"
+paper = "#ffffff"
+ink = "#263447"
+
+[hyprland]
+gaps_in = 9
+gaps_out = 20
+rounding = 9
+rounding_power = 2.8
+active_border = "#10b3ee accent 90deg"
+inactive_border = "#97a3b1"
+active_opacity = 1.0
+inactive_opacity = 1.0
+
+[hyprland.shadow]
+enabled = true
+color = "#157eab60"
+color_inactive = "#26385340"
+range = 19
+offset = [0, 5]
+render_power = 3
+
+[hyprland.animations.windowsIn]
+speed = 3.4
+curve = [0.22, 1.24, 0.4, 1]
+style = "popin 87%"
+
+[hyprland.animations.windowsOut]
+speed = 1.7
+curve = [0.4, 0, 0.9, 0.72]
+style = "popin 93%"
+
+[windows.frame]
+image = "art/channel.svg"
+image_inactive = "art/silver.svg"
+size = 9
+slice = 18
+repeat = 36
+
+[windows.titlebar]
+height = 34
+font = "Adwaita Sans"
+font_size = 14
+font_weight = "bold"
+align = "center"
+title = true
+icon = false
+color = "background"
+color_inactive = "lighter_background"
+text_color = "cyan"
+text_color_inactive = "dark_foreground"
+buttons = [
+  { action = "minimize", image = "art/minus.svg", size = 22 },
+  { action = "maximize", image = "art/plus.svg", size = 22 },
+  { action = "close", image = "art/close.svg", image_hover = "art/close-hot.svg", size = 22 },
+]
+
+[terminal]
+opacity = 1.0
+blur = false
+
+[shell.font]
+family = "Adwaita Sans"
+base_size = 14
+
+[shell.spacing]
+scale = 1.04
+
+[bar]
+position = "bottom"
+background = "opaque"
+widgets = [
+  { id = "omarchy.menu", label = "Wii", attached = true },
+  { id = "omarchy.workspaces", image = "art/used.svg", image_active = "art/active.svg", image_empty = "art/empty.svg", image_size = 22 },
+  { id = "omarchy.clock", format = "ddd  h:mm AP", format_alt = "MMMM d, yyyy" },
+]
+
+[shell.bar]
+size_horizontal = 34
+background = "#e6ebf0"
+text = "#314353"
+border = "#ffffff"
+border_width = "2 0 0"
+active = "accent"
+
+[dock]
+position = "bar"
+background = "none"
+
+[shell.controls]
+normal_background = "#ffffff #dce5eb 90deg"
+normal_border = "#95a5b3"
+normal_border_alpha = 1
+hover_cursor_color = "accent"
+hover_cursor_border = "#16abe4"
+hover_cursor_border_width = 2
+hover_cursor_border_alpha = 1
+focus_border = "accent"
+focus_border_width = 2
+focus_border_alpha = 1
+selected_color = "accent"
+selected_border = "accent"
+selected_border_width = 1
+field_border = "#96a4b1"
+field_focus_border = "accent"
+
+[shell.menu]
+art = "art/channels.svg"
+art_height = 46
+frame_image = "art/channel.svg"
+frame_size = 9
+frame_slice = 18
+frame_repeat = 36
+background = "#ffffff #edf2f6 90deg"
+selected_background = "#d6f7ff #a7e7fd 90deg"
+selected_background_alpha = 1
+selected_text = "#003e58"
+selected_border = "#0da8e6"
+selected_border_alpha = 1
+selected_border_width = 2
+shadow_color = "#194c67"
+shadow_alpha = 0.28
+shadow_blur = 20
+scrim_alpha = 0.2
+
+[shell.popups]
+frame_image = "art/silver.svg"
+frame_size = 9
+frame_slice = 18
+frame_repeat = 36
+background = "#ffffff #e7edf2 90deg"
+shadow_color = "#25384a"
+shadow_alpha = 0.26
+shadow_blur = 16
+
+[shell.notifications]
+frame_image = "art/channel.svg"
+frame_size = 9
+frame_slice = 18
+frame_repeat = 36
+background = "#ffffff #eaf6fa 90deg"
+countdown = "accent"
+
+[shell.tooltip]
+background = "#ffffff"
+border = "accent"
+
+[desktop]
+widgets = [
+  { id = "clock", position = "bottom", offset = [0, 132], size = 54, color = "#435264" },
+  { id = "date", position = "bottom", offset = [0, 106], size = 18, color = "#334252", format = "dddd, MMMM d" },
+]
+
+[lock]
+position = "center"
+offset = [0, 64]
+blur = false
+widgets = [
+  { id = "picture", position = "center", offset = [0, -158], size = 52, image = "art/channels.svg" },
+  { id = "clock", position = "center", offset = [0, -68], size = 84, color = "#334657" },
+  { id = "date", position = "center", offset = [0, 0], size = 22, color = "#40596d" },
+]
+
+[shell.lock]
+frame_image = "art/channel.svg"
+frame_size = 9
+frame_slice = 18
+frame_repeat = 36
+background = "#ffffff"
+placeholder = "dark_foreground"
+
+[shell.dictation]
+shape = "wave"
+colors = "accent #14beff cyan"
+
+[keyboard]
+color = "#12b5fc"
