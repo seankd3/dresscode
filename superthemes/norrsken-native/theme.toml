@@ -1,0 +1,254 @@
+[theme]
+name = "Norrsken Native"
+description = "Aurora green over a glowing planetary horizon, with star-compass instruments and frosted polar glass."
+mode = "dark"
+
+[colors]
+accent = "#5dffb0"
+selection = "#12352b"
+muted = "#2f5347"
+background = "#050c0b"
+dark_background = "#040908"
+darker_background = "#020605"
+lighter_background = "#0c1a17"
+foreground = "#cdf2e3"
+dark_foreground = "#6f9a8c"
+light_foreground = "#dcf8ec"
+bright_foreground = "#f0fff8"
+red = "#ff6f91"
+yellow = "#ffe08a"
+orange = "#ffb07a"
+green = "#b6ff7a"
+cyan = "#5dffb0"
+blue = "#7fc4ff"
+magenta = "#c99cff"
+brown = "#7a6a50"
+bright_red = "#ff8fa9"
+bright_yellow = "#ffeaa8"
+bright_green = "#cfff9f"
+bright_cyan = "#95ffd0"
+bright_blue = "#a6d6ff"
+bright_magenta = "#dcbaff"
+
+[icons]
+name = "Cutout"
+main = "accent"
+mark = "blue"
+contrast = "background"
+
+[hyprland]
+gaps_in = 6
+gaps_out = 20
+rounding = 9
+active_border = "accent cyan 45deg"
+inactive_border = "muted"
+active_opacity = 1.0
+inactive_opacity = 0.96
+
+[hyprland.blur]
+enabled = true
+size = 3
+passes = 2
+noise = 0.015
+
+[hyprland.shadow]
+enabled = true
+color = "#5dffb036"
+color_inactive = "#05081244"
+range = 21
+offset = [0, 1]
+render_power = 3
+
+[hyprland.animations.windowsIn]
+speed = 2.4
+curve = [0.22, 0.88, 0.28, 1]
+style = "popin 92%"
+
+[hyprland.animations.windowsOut]
+speed = 1.7
+curve = [0.55, 0.02, 0.75, 0.7]
+style = "popin 96%"
+
+[windows.frame]
+image = "art/rim.svg"
+image_inactive = "art/quiet.svg"
+size = 6
+slice = 18
+repeat = 92
+
+[windows.titlebar]
+height = 36
+font = "JetBrainsMono Nerd Font"
+font_size = 13
+align = "center"
+icon = false
+title = true
+color = "#041310"
+color_inactive = "darker_background"
+text_color = "#64ffc3"
+text_color_inactive = "dark_foreground"
+image = "art/head.svg"
+image_inactive = "art/head-inactive.svg"
+buttons = [
+  { action = "minimize", image = "art/min.svg", image_inactive = "art/min-dim.svg", image_hover = "art/min-hot.svg", size = 19 },
+  { action = "maximize", image = "art/max.svg", image_inactive = "art/max-dim.svg", image_hover = "art/max-hot.svg", size = 19 },
+  { action = "close", image = "art/close.svg", image_inactive = "art/close-dim.svg", image_hover = "art/close-hot.svg", size = 19 },
+]
+
+[terminal]
+opacity = 0.84
+blur = true
+
+[shell.font]
+family = "JetBrainsMono Nerd Font"
+base_size = 13
+
+[shell.spacing]
+scale_with_font = false
+scale = 1.0
+
+[bar]
+position = "top"
+background = "none"
+left = [
+  { id = "omarchy.menu", label = "Polaris", attached = true },
+  { id = "omarchy.workspaces", image = "art/used.svg", image_active = "art/live.svg", image_empty = "art/empty.svg", image_size = 21 },
+]
+right = [
+  "omarchy.tray",
+  "omarchy.audio",
+  "omarchy.network",
+  "omarchy.power",
+  { id = "omarchy.clock", format = "ddd   HH:mm", format_alt = "yyyy-MM-dd" },
+]
+
+[shell.bar]
+background = "background"
+background_alpha = 0
+text = "#64ffc3"
+size_horizontal = 34
+active = "accent"
+border = "accent"
+border_width = 0
+scale_with_font = false
+
+[dock]
+position = "bottom"
+visibility = "hidden"
+background = "glassy"
+
+[shell.dock]
+icon_size = 48
+border = "accent"
+border_width = 1
+background_alpha = 0.86
+
+[shell.controls]
+normal_border = "#24544c"
+normal_border_alpha = 1
+normal_color = "foreground"
+hover_cursor_color = "accent"
+hover_cursor_border = "accent"
+hover_cursor_border_alpha = 1
+focus_color = "accent"
+focus_border = "accent"
+focus_border_alpha = 1
+selected_color = "accent"
+selected_border = "blue"
+selected_border_width = 1
+field_border = "#24544c"
+field_focus_border = "accent"
+
+[shell.menu]
+art = "art/emblem.svg"
+art_height = 97
+frame_image = "art/rim.svg"
+frame_size = 6
+frame_slice = 18
+frame_repeat = 92
+background = "#09221d #020a0a 100deg"
+background_alpha = 0.88
+selected_background = "#0e4e41 #072521 0deg"
+selected_background_alpha = 1
+selected_text = "#64ffc3"
+selected_border = "#64ffc3"
+selected_border_alpha = 1
+selected_border_width = "1 1 1 4"
+shadow_color = "#64ffc3"
+shadow_alpha = 0.22
+shadow_blur = 24
+shadow_offset_y = 0
+scrim_alpha = 0.08
+text = "#dcfff4"
+
+[shell.popups]
+frame_image = "art/rim.svg"
+frame_size = 6
+frame_slice = 18
+frame_repeat = 92
+background = "#081d19 #020807 90deg"
+shadow_color = "#64ffc3"
+shadow_alpha = 0.22
+shadow_blur = 20
+shadow_offset_y = 0
+
+[shell.notifications]
+frame_image = "art/rim.svg"
+frame_size = 6
+frame_slice = 18
+frame_repeat = 92
+background = "#081f1a #020807 90deg"
+countdown = "accent"
+
+[shell.tooltip]
+background = "#051411"
+border = "accent"
+text = "#dcfff4"
+
+[desktop]
+widgets = [
+  { id = "picture", image = "art/dial.svg", position = "top", offset = [0, 54], size = 390 },
+  { id = "clock", position = "top", offset = [0, 185], size = 81, color = "#dcfff4", format = "HH:mm", font = "Rajdhani-Light.ttf" },
+  { id = "date", position = "top", offset = [0, 276], size = 16, color = "#64ffc3", format = "ddd · dd MMM · yyyy" },
+]
+
+[lock]
+position = "top"
+offset = [0, 509]
+blur = false
+widgets = [
+  { id = "picture", image = "art/dial.svg", position = "top", offset = [0, 69], size = 390 },
+  { id = "clock", position = "top", offset = [0, 200], size = 81, color = "#dcfff4", format = "HH:mm", font = "Rajdhani-Light.ttf" },
+  { id = "date", position = "top", offset = [0, 291], size = 16, color = "#64ffc3", format = "ddd · dd MMM · yyyy" },
+]
+
+[shell.lock]
+frame_image = "art/rim.svg"
+frame_size = 6
+frame_slice = 18
+frame_repeat = 92
+background = "background"
+border_active = "accent"
+placeholder = "dark_foreground"
+shadow_color = "#64ffc3"
+shadow_alpha = 0.2
+shadow_blur = 20
+shadow_offset_y = 0
+
+[shell.dictation]
+shape = "wave"
+colors = "accent blue magenta"
+
+[shell.omi]
+shape = "ribbons"
+colors = "accent blue magenta"
+
+[branding]
+about = "branding/about.txt"
+screensaver = "branding/screensaver.txt"
+
+[keyboard]
+color = "accent"
+
+[browser]
+color = "background"
