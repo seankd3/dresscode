@@ -73,8 +73,8 @@ style = "popin 96%"
 image = "art/rim.svg"
 image_inactive = "art/quiet.svg"
 size = 6
-slice = 18
-repeat = 92
+slice = 24
+repeat = 80
 
 [windows.titlebar]
 height = 36
@@ -90,9 +90,9 @@ text_color_inactive = "dark_foreground"
 image = "art/head.svg"
 image_inactive = "art/head-inactive.svg"
 buttons = [
-  { action = "minimize", image = "art/min.svg", image_inactive = "art/min-dim.svg", image_hover = "art/min-hot.svg", size = 19 },
-  { action = "maximize", image = "art/max.svg", image_inactive = "art/max-dim.svg", image_hover = "art/max-hot.svg", size = 19 },
   { action = "close", image = "art/close.svg", image_inactive = "art/close-dim.svg", image_hover = "art/close-hot.svg", size = 19 },
+  { action = "maximize", image = "art/max.svg", image_inactive = "art/max-dim.svg", image_hover = "art/max-hot.svg", size = 19 },
+  { action = "minimize", image = "art/min.svg", image_inactive = "art/min-dim.svg", image_hover = "art/min-hot.svg", size = 19 },
 ]
 
 [terminal]
@@ -110,15 +110,9 @@ scale = 1.0
 [bar]
 position = "top"
 background = "none"
-left = [
+widgets = [
   { id = "omarchy.menu", label = "Polaris", attached = true },
   { id = "omarchy.workspaces", image = "art/used.svg", image_active = "art/live.svg", image_empty = "art/empty.svg", image_size = 21 },
-]
-right = [
-  "omarchy.tray",
-  "omarchy.audio",
-  "omarchy.network",
-  "omarchy.power",
   { id = "omarchy.clock", format = "ddd   HH:mm", format_alt = "yyyy-MM-dd" },
 ]
 
@@ -128,7 +122,6 @@ background_alpha = 0
 text = "#64ffc3"
 size_horizontal = 34
 active = "accent"
-border = "accent"
 border_width = 0
 scale_with_font = false
 
@@ -164,8 +157,8 @@ art = "art/emblem.svg"
 art_height = 97
 frame_image = "art/rim.svg"
 frame_size = 6
-frame_slice = 18
-frame_repeat = 92
+frame_slice = 24
+frame_repeat = 80
 background = "#09221d #020a0a 100deg"
 background_alpha = 0.88
 selected_background = "#0e4e41 #072521 0deg"
@@ -184,8 +177,8 @@ text = "#dcfff4"
 [shell.popups]
 frame_image = "art/rim.svg"
 frame_size = 6
-frame_slice = 18
-frame_repeat = 92
+frame_slice = 24
+frame_repeat = 80
 background = "#081d19 #020807 90deg"
 shadow_color = "#64ffc3"
 shadow_alpha = 0.22
@@ -195,9 +188,9 @@ shadow_offset_y = 0
 [shell.notifications]
 frame_image = "art/rim.svg"
 frame_size = 6
-frame_slice = 18
-frame_repeat = 92
-background = "#081f1a #020807 90deg"
+frame_slice = 24
+frame_repeat = 80
+background = "#081f1a"
 countdown = "accent"
 
 [shell.tooltip]
@@ -213,22 +206,21 @@ widgets = [
 ]
 
 [lock]
-position = "top"
-offset = [0, 509]
+position = "center"
+offset = [0, 124]
 blur = false
 widgets = [
-  { id = "picture", image = "art/dial.svg", position = "top", offset = [0, 69], size = 390 },
-  { id = "clock", position = "top", offset = [0, 200], size = 81, color = "#dcfff4", format = "HH:mm", font = "Rajdhani-Light.ttf" },
-  { id = "date", position = "top", offset = [0, 291], size = 16, color = "#64ffc3", format = "ddd · dd MMM · yyyy" },
+  { id = "picture", image = "art/dial.svg", position = "center", offset = [0, -116], size = 360 },
+  { id = "clock", position = "center", offset = [0, -131], size = 74, color = "#dcfff4", format = "HH:mm", font = "Rajdhani-Light.ttf" },
+  { id = "date", position = "center", offset = [0, -82], size = 15, color = "#64ffc3", format = "ddd · dd MMM · yyyy" },
 ]
 
 [shell.lock]
 frame_image = "art/rim.svg"
 frame_size = 6
-frame_slice = 18
-frame_repeat = 92
+frame_slice = 24
+frame_repeat = 80
 background = "background"
-border_active = "accent"
 placeholder = "dark_foreground"
 shadow_color = "#64ffc3"
 shadow_alpha = 0.2
