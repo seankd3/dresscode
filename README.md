@@ -81,27 +81,30 @@ git clone https://github.com/seankd3/dresscode ~/dresscode
 
 ### Native Superthemes
 
-**Wii Native** and **Tron Legacy Native** use Omarchy's own `theme.toml`
-support. Each folder is self-contained. No Dresscode installation is needed.
+**Wii Native**, **Tron Legacy Native** and **Norrsken Native** use Omarchy's
+own `theme.toml` support. Each folder is self-contained. No Dresscode
+installation is needed.
 
-| [Wii Native](superthemes/wii-native/theme.toml) | [Tron Legacy Native](superthemes/tron-legacy-native/theme.toml) |
-| --- | --- |
-| ![Wii with the menu and bottom dock](superthemes/wii-native/preview.png) | ![Tron Legacy with an amber focused window](superthemes/tron-legacy-native/preview.png) |
+| [Wii Native](superthemes/wii-native/theme.toml) | [Tron Legacy Native](superthemes/tron-legacy-native/theme.toml) | [Norrsken Native](superthemes/norrsken-native/theme.toml) |
+| --- | --- | --- |
+| ![Wii with the menu and bottom dock](superthemes/wii-native/preview.png) | ![Tron Legacy with an amber focused window](superthemes/tron-legacy-native/preview.png) | ![Norrsken with the polar compass, aurora menu and glowing horizon](superthemes/norrsken-native/preview.png) |
 
-On a build with Supertheme support, link either or both and pick them with
+On a build with Supertheme support, link any of them and pick them with
 Super+Ctrl+T. Omarchy treats linked themes as local files, so only link a
-checkout you trust. The names keep the Cinema editions available.
+checkout you trust. The names keep existing editions available.
 
 ```sh
 mkdir -p ~/.config/omarchy/themes
 ln -sT ~/dresscode/superthemes/wii-native ~/.config/omarchy/themes/wii-native
 ln -sT ~/dresscode/superthemes/tron-legacy-native ~/.config/omarchy/themes/tron-legacy-native
+ln -sT ~/dresscode/superthemes/norrsken-native ~/.config/omarchy/themes/norrsken-native
 ```
 
 Omarchy switches the frame artwork with focus. Its wallpaper player loops
-the silver waves or the Grid independently of the windows and uses the
-matching still on battery or with animations off. Dragging windows leaves
-no trail. To remove either theme, switch away and unlink its shortcut.
+the silver waves, the Grid or the aurora horizon independently of the windows
+and uses the matching still on battery or with animations off. Dragging windows
+leaves no trail. To remove any of these themes, switch away and unlink its
+shortcut.
 
 ### Try one theme on stock Omarchy
 
@@ -227,7 +230,10 @@ Legacy (Disney), Oblivion (Universal Pictures), Neon Genesis Evangelion
 their owners. This project is not affiliated with or endorsed by any of
 them, and ships no film imagery. Still backgrounds for the original
 scenes come from the same shaders as the live desktop. Nancy Grace Roman uses astronomical images from
-the Roman and James Webb space telescopes. `tools/folders.py` draws the folder
+the Roman and James Webb space telescopes. Norrsken Native's palette and planetary horizon base come from
+[omarchy-norrsken-theme](https://github.com/erikrjohansson/omarchy-norrsken-theme)
+(MIT License, Erik Johansson) and its clock uses Rajdhani (SIL Open Font License 1.1; see
+[THIRD_PARTY_NOTICES.md](superthemes/norrsken-native/THIRD_PARTY_NOTICES.md)). `tools/folders.py` draws the folder
 icons. The Matrix's `glyphs.png` is JetBrains Mono (SIL Open Font License 1.1)
 drawn by `tools/glyphs.py`.
 
